@@ -1,0 +1,214 @@
+using UnityEngine;
+using Unity.Cinemachine;
+using DG.Tweening;
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerMotor : MonoBehaviour
+{
+    // ── Inspector ────────────────────────────────────────────────────────────
+    [SerializeField] private PlayerSettings settings;
+    [SerializeField] private PlayerLook playerLook;
+
+    [Header("Ground Check")]
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private float groundDistance = 0.4f;
+
+    [Header("Camera")]
+    [SerializeField] private CinemachineCamera cam;
+    [SerializeField] private CinemachineBasicMultiChannelPerlin noise;
+    [SerializeField] private Transform cameraTiltTransform;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip footstepClip;
+    [SerializeField] private AudioSource footstepSource;
+
+    // ── IPlayer state (public get, private set) ──────────────────────────────
+    public bool CanMove { get; set; } = true;
+    public bool IsGrounded { get; private set; }
+    public bool IsMoving { get; private set; }
+    public bool IsRunning { get; private set; }
+    public bool IsWalkingBackward { get; private set; }
+
+    // ── Private state ────────────────────────────────────────────────────────
+    private CharacterController _controller;
+    private Vector3 _velocity;
+
+    // Footsteps
+    private float _stepTimer = 0f;
+
+    // Camera tilt (side)
+    private float _currentSideTilt = 0f;
+    private float _inputX = 0f;
+
+    // Camera FOV
+    private Tweener _fovTween;
+    private bool _wasRunning = false;
+
+    // Backward state tracking
+    private bool _wasWalkingBackward = false;
+
+    // ── Unity lifecycle ──────────────────────────────────────────────────────
+    void Awake()
+    {
+        _controller = GetComponent<CharacterController>();
+    }
+
+    void Update()
+    {
+        HandleHeadBob();
+        HandleSideTilt();
+        HandleFootsteps();
+    }
+
+    // ── Public API ───────────────────────────────────────────────────────────
+
+    public void Move(Vector2 input, bool jump, bool run)
+    {
+        if (!CanMove) return;
+
+        CheckGround();
+        ApplyGravity(jump);
+        ApplyMovement(input, run);
+        HandleBackward(input);
+
+        _inputX = input.x;
+    }
+
+    // ── Private: movement ────────────────────────────────────────────────────
+
+    private void CheckGround()
+    {
+        IsGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, settings.groundMask);
+        if (IsGrounded && _velocity.y < 0f)
+            _velocity.y = -2f;
+    }
+
+    private void ApplyGravity(bool jump)
+    {
+        if (jump && IsGrounded)
+            _velocity.y = Mathf.Sqrt(settings.jumpForce * -2f * settings.gravity);
+
+        _velocity.y += settings.gravity * Time.deltaTime;
+        _controller.Move(_velocity * Time.deltaTime);
+    }
+
+    private void ApplyMovement(Vector2 input, bool run)
+    {
+        Vector3 direction = transform.right * input.x + transform.forward * input.y;
+
+        IsMoving = IsGrounded && direction.magnitude > 0.1f;
+        IsRunning = IsMoving && run && !IsWalkingBackward;
+
+        float speed = GetCurrentSpeed(input, run);
+        _controller.Move(direction * speed * Time.deltaTime);
+    }
+
+    /// <summary>
+    /// Returns the effective speed, reducing it when walking backward.
+    /// </summary>
+    private float GetCurrentSpeed(Vector2 input, bool run)
+    {
+        float baseSpeed = run && !IsWalkingBackward ? settings.runSpeed : settings.moveSpeed;
+
+        if (IsWalkingBackward)
+            baseSpeed *= settings.backwardSpeedMultiplier;
+
+        return baseSpeed;
+    }
+
+    /// <summary>
+    /// Detects backward movement and notifies PlayerLook for the camera tilt.
+    /// </summary>
+    private void HandleBackward(Vector2 input)
+    {
+        bool backwardNow = IsMoving && input.y < -0.1f;
+
+        if (backwardNow == _wasWalkingBackward)
+        {
+            IsWalkingBackward = backwardNow;
+            return;
+        }
+
+        IsWalkingBackward = backwardNow;
+        _wasWalkingBackward = backwardNow;
+        playerLook?.SetBackwardTilt(backwardNow);
+    }
+
+    // ── Private: head bob ────────────────────────────────────────────────────
+
+    private void HandleHeadBob()
+    {
+        if (noise == null) return;
+
+        if (IsRunning)
+        {
+            noise.FrequencyGain = settings.runFrequency;
+            noise.AmplitudeGain = settings.runAmplitude;
+            TrySetFov(settings.sprintFov);
+        }
+        else if (IsMoving)
+        {
+            noise.FrequencyGain = settings.walkFrequency;
+            noise.AmplitudeGain = settings.walkAmplitude;
+            TrySetFov(settings.defaultFov);
+        }
+        else
+        {
+            noise.FrequencyGain = settings.idleFrequency;
+            noise.AmplitudeGain = settings.idleAmplitude;
+            TrySetFov(settings.defaultFov);
+        }
+    }
+
+    /// <summary>
+    /// Tweens the FOV only when the target actually changes — no per-frame restarts.
+    /// </summary>
+    private void TrySetFov(float target)
+    {
+        bool shouldBeRunning = Mathf.Approximately(target, settings.sprintFov);
+        if (shouldBeRunning == _wasRunning) return;
+
+        _wasRunning = shouldBeRunning;
+        _fovTween?.Kill();
+        _fovTween = DOTween
+            .To(() => cam.Lens.FieldOfView,
+                x => cam.Lens.FieldOfView = x,
+                target,
+                settings.fovTransitionDuration)
+            .SetEase(Ease.InOutSine);
+    }
+
+    // ── Private: side tilt ───────────────────────────────────────────────────
+
+    private void HandleSideTilt()
+    {
+        if (cameraTiltTransform == null) return;
+        float targetTilt = -_inputX * settings.maxSideTilt;
+        _currentSideTilt = Mathf.Lerp(_currentSideTilt, targetTilt, Time.deltaTime * settings.tiltSpeed);
+
+        Vector3 euler = cameraTiltTransform.localRotation.eulerAngles;
+        cameraTiltTransform.localRotation = Quaternion.Euler(euler.x, euler.y, _currentSideTilt);
+    }
+
+    // ── Private: footsteps ───────────────────────────────────────────────────
+
+    private void HandleFootsteps()
+    {
+        if (!IsMoving || !IsGrounded)
+        {
+            _stepTimer = 0f;
+            return;
+        }
+
+        float stepRate = IsRunning ? settings.runStepRate : settings.walkStepRate;
+        _stepTimer -= Time.deltaTime;
+
+        if (_stepTimer <= 0f)
+        {
+            if(footstepSource == null || footstepClip == null) return;
+            footstepSource.pitch = IsRunning ? 1.1f : 1.0f;
+            footstepSource.PlayOneShot(footstepClip);
+            _stepTimer = 1f / stepRate;
+        }
+    }
+}
