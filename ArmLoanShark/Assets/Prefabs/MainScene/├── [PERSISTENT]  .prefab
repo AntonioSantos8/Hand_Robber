@@ -127,6 +127,7 @@ MonoBehaviour:
   playerTransform: {fileID: 0}
   saveTxt: {fileID: 0}
   _animatedTextReveal: {fileID: 0}
+  initialSpawn: {fileID: 0}
 --- !u!114 &6800081420906095080
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -139,7 +140,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 77b525215f79aa7468598d85400f45f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PixeLadder.EasyTransition.SceneTransitioner
-  transitionImagePrefab: {fileID: 0}
+  transitionImagePrefab: {fileID: 4852114888046675387, guid: 4414e5d3286e8584ca7d55ae716d253e, type: 3}
   defaultTransition: {fileID: 11400000, guid: 18074b42923cc6e479c3916d7aa6bee7, type: 2}
 --- !u!1 &4325197848736773604
 GameObject:

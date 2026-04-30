@@ -10,7 +10,7 @@ public class CollideAndAct : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player")) return;
-
+        print("Collided with player, triggering event");
         if (disableAfterTrigger)
         {
             if (alreadyTriggered) return;
