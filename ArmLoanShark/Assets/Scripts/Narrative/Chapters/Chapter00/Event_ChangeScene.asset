@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Event_ChangeScene
   m_EditorClassIdentifier: Assembly-CSharp::ChangeSceneEvent
   EventLabel: Novo Evento
-  AutoAdvance: 0
+  AutoAdvance: 1
   sceneTag: Meeting
   fadeEffect: {fileID: 11400000, guid: 18074b42923cc6e479c3916d7aa6bee7, type: 2}
   newDuration: 5

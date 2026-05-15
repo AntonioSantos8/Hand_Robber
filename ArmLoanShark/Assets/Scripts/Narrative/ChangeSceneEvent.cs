@@ -13,8 +13,6 @@ public class ChangeSceneEvent : NarrativeEvent
     {
         var obj = GameObject.FindWithTag(sceneTag);
         fadeEffect.duration = newDuration;
-        Debug.Log($"[ChangeSceneEvent] Attempting to change scene to object with tag '{sceneTag}' using fade effect with duration {newDuration} seconds.");
-        Debug.Log($"[ChangeSceneEvent] Found object: {obj?.name ?? "null"}");
         if (obj == null)
         {
             Debug.LogWarning($"[ChangeSceneEvent] Objeto com tag '{sceneTag}' não encontrado.");
