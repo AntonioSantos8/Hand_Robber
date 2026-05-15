@@ -114,6 +114,7 @@ namespace PixeLadder.EasyTransition
 
             // Load the new scene
             _player.transform.position = placeToTransition.position;
+            _player.transform.rotation = placeToTransition.rotation;
             // Fire event
             OnSceneLoaded?.Invoke();
 

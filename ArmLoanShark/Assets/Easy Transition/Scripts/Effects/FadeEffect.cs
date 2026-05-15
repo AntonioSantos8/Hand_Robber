@@ -11,7 +11,7 @@ namespace PixeLadder.EasyTransition.Effects
     public class FadeEffect : TransitionEffect
     {
         [Header("Timing")]
-        [SerializeField, Min(0.1f)] private float duration = 1.0f;
+        [SerializeField, Min(0.1f)] public float duration = 1.0f;
 
         // This effect has no unique properties, so SetEffectProperties is not needed.
 
