@@ -886,6 +886,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.x
       value: 1.9
       objectReference: {fileID: 0}
+    - target: {fileID: 4047176720704895053, guid: 9816947c9c129c04f86a6e5d224af7c2, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8cc2a0f7d0d2e394e91eb0553ca6880c, type: 2}
     - target: {fileID: 5435091508359250787, guid: 9816947c9c129c04f86a6e5d224af7c2, type: 3}
       propertyPath: m_Name
       value: Room
