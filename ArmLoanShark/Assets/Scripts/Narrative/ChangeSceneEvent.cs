@@ -6,20 +6,45 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "Event_ChangeScene", menuName = "Narrative/Events/Change Scene")]
 public class ChangeSceneEvent : NarrativeEvent
 {
+    [Tooltip("ID do ponto de destino na cena. Use este valor em vez de referências diretas de Transform.")]
+    public string destinationId;
+
+    [Tooltip("Tag do objeto de destino. Usada apenas se destinationId estiver vazio.")]
     public string sceneTag;
+
     public FadeEffect fadeEffect;
     public float newDuration;
+
     public override void Execute(Action onComplete)
     {
-        var obj = GameObject.FindWithTag(sceneTag);
-        fadeEffect.duration = newDuration;
-        if (obj == null)
+        Transform targetTransform = null;
+
+        if (!string.IsNullOrWhiteSpace(destinationId))
+            targetTransform = SceneTransitionTarget.FindById(destinationId);
+
+        if (targetTransform == null && !string.IsNullOrWhiteSpace(sceneTag))
         {
-            Debug.LogWarning($"[ChangeSceneEvent] Objeto com tag '{sceneTag}' não encontrado.");
+            var obj = GameObject.FindWithTag(sceneTag);
+            if (obj == null)
+            {
+                Debug.LogWarning($"[ChangeSceneEvent] Objeto com tag '{sceneTag}' não encontrado.");
+            }
+            else
+            {
+                targetTransform = obj.transform;
+            }
+        }
+
+        if (targetTransform == null)
+        {
+            Debug.LogWarning("[ChangeSceneEvent] Nenhum destino encontrado para a transição.");
             Finish(onComplete);
             return;
         }
 
-        SceneTransitioner.Instance.LoadScene(obj.transform, null, () => Finish(onComplete));
+        if (fadeEffect != null)
+            fadeEffect.duration = newDuration;
+
+        SceneTransitioner.Instance.LoadScene(targetTransform, null, () => Finish(onComplete));
     }
 }

@@ -1,15 +1,16 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 [CreateAssetMenu(fileName = "Event_Dialogue", menuName = "Narrative/Events/Dialogue")]
 public class DialogueEvent : NarrativeEvent
 {
     public DialogueSO Dialogue;
-
+    [SerializeField] private UnityEvent OnTrigger;
     public override void Execute(Action onComplete)
     {
         if (Dialogue == null) { Finish(onComplete); return; }
-
+        OnTrigger?.Invoke();
         GameDirector.Instance.SetState(GameState.Dialogue);
 
         DialogueManager.Instance.StartDialogue(Dialogue, () =>

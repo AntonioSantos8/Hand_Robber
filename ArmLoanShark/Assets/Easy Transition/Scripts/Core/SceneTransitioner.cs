@@ -113,8 +113,18 @@ namespace PixeLadder.EasyTransition
             yield return effect.AnimateOut(transitionImageInstance);
 
             // Load the new scene
-            _player.transform.position = placeToTransition.position;
-            _player.transform.rotation = placeToTransition.rotation;
+            if (_player == null)
+                _player = GameObject.FindWithTag("Player");
+
+            if (_player == null)
+            {
+                Debug.LogWarning("[SceneTransitioner] Player não encontrado para mover.");
+            }
+            else
+            {
+                _player.transform.position = placeToTransition.position;
+                _player.transform.rotation = placeToTransition.rotation;
+            }
             // Fire event
             OnSceneLoaded?.Invoke();
 
