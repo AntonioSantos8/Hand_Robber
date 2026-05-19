@@ -18,6 +18,8 @@ public class PlayerLook : MonoBehaviour
 
     // ── Public API ───────────────────────────────────────────────────────────
 
+    public void LockLook() => CanLook = false;
+    public void UnlockLook() => CanLook = true;
     /// <summary>Rotates the camera based on mouse input.</summary>
     public void Look(Vector2 input)
     {

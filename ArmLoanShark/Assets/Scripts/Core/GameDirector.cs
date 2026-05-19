@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -163,38 +164,40 @@ public class GameDirector : MonoBehaviour
     {
         if (_player == null) _player = FindAnyObjectByType<PlayerController>();
         var player = FindAnyObjectByType<PlayerController>();
+        PlayerMotor playerMotor = _player.gameObject.GetComponent<PlayerMotor>();
+        PlayerLook playerLook = _player.gameObject.GetComponent<PlayerLook>();
         if (player == null) return;
 
         switch (state)
         {
             case GameState.Exploring:
-                player.CanMove = true;
-                player.CanLook = true;
+                playerMotor.UnlockMove();
+                playerLook.UnlockLook();
                 player.LockCursor();
                 break;
 
             case GameState.Dialogue:
             case GameState.Cutscene:
-                player.CanMove = false;
-                player.CanLook = false;
+                playerMotor.LockMove();
+                playerLook.LockLook();
                 break;
 
             case GameState.Inventory:
-                player.CanMove = false;
-                player.CanLook = false;
+                playerMotor.LockMove();
+                playerLook.LockLook();
                 player.UnlockCursor();
                 break;
 
             case GameState.Paused:
-                player.CanMove = false;
-                player.CanLook = false;
+                playerMotor.LockMove();
+                playerLook.LockLook();
                 player.UnlockCursor();
                 Time.timeScale = 0f;
                 break;
 
             case GameState.GameOver:
-                player.CanMove = false;
-                player.CanLook = false;
+                playerMotor.LockMove();
+                playerLook.LockLook();
                 Time.timeScale = 1f;
                 break;
         }

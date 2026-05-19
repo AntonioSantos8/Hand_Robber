@@ -46,7 +46,8 @@ public class PlayerMotor : MonoBehaviour
 
     // Backward state tracking
     private bool _wasWalkingBackward = false;
-
+    public void LockMove() { CanMove = false; noise.enabled = false; }
+    public void UnlockMove() { CanMove = true; noise.enabled = true; }
     // ── Unity lifecycle ──────────────────────────────────────────────────────
     void Awake()
     {
@@ -205,7 +206,7 @@ public class PlayerMotor : MonoBehaviour
 
         if (_stepTimer <= 0f)
         {
-            if(footstepSource == null || footstepClip == null) return;
+            if (footstepSource == null || footstepClip == null) return;
             footstepSource.pitch = IsRunning ? 1.1f : 1.0f;
             footstepSource.PlayOneShot(footstepClip);
             _stepTimer = 1f / stepRate;
