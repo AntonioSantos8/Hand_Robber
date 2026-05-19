@@ -44,7 +44,7 @@ public class Door : MonoBehaviour, IInteractable
     void Start()
     {
         if (isOpen) pivot.localEulerAngles = openRotation;
-
+        label = SetInteractionText();
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.loop = false;
         audioSource.volume = .8f;
