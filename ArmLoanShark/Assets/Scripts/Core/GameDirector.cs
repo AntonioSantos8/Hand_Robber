@@ -55,8 +55,10 @@ public class GameDirector : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.U))
             _savePositionManager.SavePosition();
-        if (Input.GetKeyDown(KeyCode.P))
+        if (Input.GetKeyDown(KeyCode.I))
             _savePositionManager.LoadPosition();
+        if (Input.GetKeyDown(KeyCode.O))
+            _savePositionManager.DeleteSave();
     }
     // ── Public API ────────────────────────────────────────────────────────────
 

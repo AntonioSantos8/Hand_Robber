@@ -19,7 +19,7 @@ public class SavePositionManager : MonoBehaviour
     {
         string path = Path.Combine(Application.persistentDataPath, "posicao.json");
 
-        if (File.Exists(path))
+        if (!File.Exists(path))
         {
             playerTransform.position = initialSpawn.position;
         }
@@ -44,6 +44,7 @@ public class SavePositionManager : MonoBehaviour
     }
     public void LoadPosition()
     {
+        Debug.Log("Tentando carregar posição...");
         string path = Application.persistentDataPath + "/posicao.json";
 
         if (File.Exists(path))
@@ -53,6 +54,10 @@ public class SavePositionManager : MonoBehaviour
 
             playerTransform.position = new Vector3(save.x, save.y, save.z);
             Debug.Log("Posição carregada: " + json);
+        }
+        else
+        {
+            playerTransform.position = initialSpawn.position;
         }
     }
     public void DeleteSave()
