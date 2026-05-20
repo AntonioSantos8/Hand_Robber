@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1465519436508701955
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4496933334062259181}
+  m_Layer: 7
+  m_Name: Face
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4496933334062259181
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1465519436508701955}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.5833333, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9012208636677095290}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2833814294815824838
 GameObject:
   m_ObjectHideFlags: 0
@@ -50,6 +81,8 @@ MonoBehaviour:
   dialogue: {fileID: 11400000, guid: 8be0bf03407f80341ad1df001a1d5fd6, type: 2}
   advanceAfterDialogue: 1
   disableAfterUse: 1
+  cameraFocus: {fileID: 0}
+  waitForZoomBeforeDialogue: 1
 --- !u!136 &7832740993882306501
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -207,6 +240,7 @@ GameObject:
   - component: {fileID: 9012208636677095290}
   - component: {fileID: 4246723717833151633}
   - component: {fileID: 6280680627307541489}
+  - component: {fileID: 6884363997659053222}
   m_Layer: 7
   m_Name: James
   m_TagString: Untagged
@@ -228,6 +262,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3292741041581427892}
+  - {fileID: 4496933334062259181}
   m_Father: {fileID: 4591742643340897871}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4246723717833151633
@@ -246,6 +281,8 @@ MonoBehaviour:
   dialogue: {fileID: 11400000, guid: 961c83adb4b933546aeb5b71b702c609, type: 2}
   advanceAfterDialogue: 1
   disableAfterUse: 1
+  cameraFocus: {fileID: 6884363997659053222}
+  waitForZoomBeforeDialogue: 1
 --- !u!136 &6280680627307541489
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -269,6 +306,29 @@ CapsuleCollider:
   m_Height: 1.980081
   m_Direction: 1
   m_Center: {x: 0, y: 0.0060760975, z: 0}
+--- !u!114 &6884363997659053222
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6399486986179224857}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948f764761c8c234e9440967507fe71f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCCameraFocus
+  strategy: 0
+  faceTarget: {fileID: 4496933334062259181}
+  focusDistance: 3
+  focusOffset: {x: 0, y: 0.1, z: 0}
+  focusInDuration: 1
+  focusOutDuration: 1
+  focusInEase: 9
+  focusOutEase: 7
+  normalFOV: 60
+  focusFOV: 50
+  _mainCam: {fileID: 0}
 --- !u!1 &6498409091043170517
 GameObject:
   m_ObjectHideFlags: 0
@@ -497,6 +557,8 @@ MonoBehaviour:
   dialogue: {fileID: 11400000, guid: 8f8a3278b90d3b74884c374769adfc0e, type: 2}
   advanceAfterDialogue: 1
   disableAfterUse: 1
+  cameraFocus: {fileID: 0}
+  waitForZoomBeforeDialogue: 1
 --- !u!136 &8979265870558409028
 CapsuleCollider:
   m_ObjectHideFlags: 0

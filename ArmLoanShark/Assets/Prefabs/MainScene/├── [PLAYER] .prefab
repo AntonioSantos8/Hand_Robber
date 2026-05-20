@@ -44,6 +44,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 3433498047700989207, guid: 6570000121465ce44909f6c67cd8478f, type: 3}
+      propertyPath: m_TagString
+      value: MainCamera
+      objectReference: {fileID: 0}
     - target: {fileID: 5891275043002565615, guid: 6570000121465ce44909f6c67cd8478f, type: 3}
       propertyPath: m_RenderPostProcessing
       value: 1

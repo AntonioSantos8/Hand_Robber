@@ -178,6 +178,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3304907491327676074, guid: 5637c2b3ef5318146b42dc0e8ce86e7c, type: 3}
   m_PrefabInstance: {fileID: 1301367336945244499}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &472617584 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5385499941988580312, guid: 5637c2b3ef5318146b42dc0e8ce86e7c, type: 3}
+  m_PrefabInstance: {fileID: 1301367336945244499}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
 --- !u!114 &751246098 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6156074170694873997, guid: 6901af957c5281e4b8197ab9cdaf3812, type: 3}
@@ -421,31 +432,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 6.98
+      value: -465.62
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.99
+      value: 2.19
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.70784
+      value: 84.492165
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.70710677
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -453,12 +464,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: 4591742643340897871, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6884363997659053222, guid: ecceb96352bb2af4d82fa69d4c4eaa54, type: 3}
+      propertyPath: _mainCam
+      value: 
+      objectReference: {fileID: 472617584}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
