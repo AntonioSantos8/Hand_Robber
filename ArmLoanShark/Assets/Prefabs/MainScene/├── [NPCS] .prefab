@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &751907905205445432
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9150183161461917032}
+  m_Layer: 7
+  m_Name: Face
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9150183161461917032
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 751907905205445432}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.000000033527613, y: 0.5500001, z: -0.3888957}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 505877228841858613}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1465519436508701955
 GameObject:
   m_ObjectHideFlags: 0
@@ -25,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 1465519436508701955}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5833333, z: 0}
+  m_LocalPosition: {x: -0.000000033113693, y: 0.5833333, z: -0.33333674}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -42,6 +73,7 @@ GameObject:
   - component: {fileID: 5738589227933465334}
   - component: {fileID: 2335936302077191056}
   - component: {fileID: 7832740993882306501}
+  - component: {fileID: 8660265297003548857}
   m_Layer: 7
   m_Name: Jonas
   m_TagString: Untagged
@@ -63,6 +95,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1399282646750825744}
+  - {fileID: 7829781264250380903}
   m_Father: {fileID: 4591742643340897871}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2335936302077191056
@@ -106,6 +139,29 @@ CapsuleCollider:
   m_Height: 2.028941
   m_Direction: 1
   m_Center: {x: 0, y: -0.021462316, z: 0}
+--- !u!114 &8660265297003548857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2833814294815824838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948f764761c8c234e9440967507fe71f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCCameraFocus
+  strategy: 0
+  faceTarget: {fileID: 7829781264250380903}
+  focusDistance: 3
+  focusOffset: {x: 0, y: 0.1, z: 0}
+  focusInDuration: 1
+  focusOutDuration: 1
+  focusInEase: 9
+  focusOutEase: 7
+  normalFOV: 60
+  focusFOV: 50
+  _mainCam: {fileID: 0}
 --- !u!1 &3979328622345589593
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,6 +574,7 @@ GameObject:
   - component: {fileID: 505877228841858613}
   - component: {fileID: 7292036259400270898}
   - component: {fileID: 8979265870558409028}
+  - component: {fileID: 7282972883382050466}
   m_Layer: 7
   m_Name: Leandro
   m_TagString: Untagged
@@ -539,6 +596,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 373126470501165948}
+  - {fileID: 9150183161461917032}
   m_Father: {fileID: 4591742643340897871}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7292036259400270898
@@ -557,7 +615,7 @@ MonoBehaviour:
   dialogue: {fileID: 11400000, guid: 8f8a3278b90d3b74884c374769adfc0e, type: 2}
   advanceAfterDialogue: 1
   disableAfterUse: 1
-  cameraFocus: {fileID: 0}
+  cameraFocus: {fileID: 7282972883382050466}
   waitForZoomBeforeDialogue: 1
 --- !u!136 &8979265870558409028
 CapsuleCollider:
@@ -582,3 +640,57 @@ CapsuleCollider:
   m_Height: 2.0440764
   m_Direction: 1
   m_Center: {x: 0, y: -0.009919643, z: 0}
+--- !u!114 &7282972883382050466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8005414569210895192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 948f764761c8c234e9440967507fe71f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCCameraFocus
+  strategy: 0
+  faceTarget: {fileID: 9150183161461917032}
+  focusDistance: 3
+  focusOffset: {x: 0, y: 0.1, z: 0}
+  focusInDuration: 1
+  focusOutDuration: 1
+  focusInEase: 9
+  focusOutEase: 7
+  normalFOV: 60
+  focusFOV: 50
+  _mainCam: {fileID: 0}
+--- !u!1 &8144789133740415068
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7829781264250380903}
+  m_Layer: 7
+  m_Name: Face
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7829781264250380903
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8144789133740415068}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.055558976, y: 0.5789475, z: -0.3888787}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5738589227933465334}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

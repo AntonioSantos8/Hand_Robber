@@ -12,7 +12,7 @@ public class ChangeSceneEvent : NarrativeEvent
     [Tooltip("Tag do objeto de destino. Usada apenas se destinationId estiver vazio.")]
     public string sceneTag;
 
-    public FadeEffect fadeEffect;
+    public PixelateEffect fadeEffect;
     public float newDuration;
 
     public override void Execute(Action onComplete)
