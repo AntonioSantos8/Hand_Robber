@@ -2,6 +2,7 @@ using System;
 using PixeLadder.EasyTransition;
 using PixeLadder.EasyTransition.Effects;
 using UnityEngine;
+using UnityEngine.InputSystem.Interactions;
 
 [CreateAssetMenu(fileName = "Event_ChangeScene", menuName = "Narrative/Events/Change Scene")]
 public class ChangeSceneEvent : NarrativeEvent
@@ -19,9 +20,8 @@ public class ChangeSceneEvent : NarrativeEvent
     {
         Transform targetTransform = null;
 
-        if (!string.IsNullOrWhiteSpace(destinationId))
-            targetTransform = SceneTransitionTarget.FindById(destinationId);
-
+        targetTransform = SceneTransitionTarget.FindById(destinationId);
+        Debug.Log($"id '{destinationId}' -> {(targetTransform != null ? targetTransform.name : "NÃO ENCONTRADO")}");
         if (targetTransform == null && !string.IsNullOrWhiteSpace(sceneTag))
         {
             var obj = GameObject.FindWithTag(sceneTag);
@@ -44,7 +44,6 @@ public class ChangeSceneEvent : NarrativeEvent
 
         if (fadeEffect != null)
             fadeEffect.duration = newDuration;
-
         SceneTransitioner.Instance.LoadScene(targetTransform, null, () => Finish(onComplete));
     }
 }

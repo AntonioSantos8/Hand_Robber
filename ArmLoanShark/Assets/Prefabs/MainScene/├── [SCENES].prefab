@@ -595,7 +595,7 @@ GameObject:
   - component: {fileID: 5813462388223156243}
   - component: {fileID: 7410457389459284643}
   m_Layer: 0
-  m_Name: Spawn
+  m_Name: Spawn_Quarto
   m_TagString: Quarto
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

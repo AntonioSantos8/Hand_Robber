@@ -847,6 +847,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 407609190}
     - target: {fileID: 6800081420906095080, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
+      propertyPath: secondTransition
+      value: 
+      objectReference: {fileID: 11400000, guid: 18074b42923cc6e479c3916d7aa6bee7, type: 2}
+    - target: {fileID: 6800081420906095080, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
       propertyPath: defaultTransition
       value: 
       objectReference: {fileID: 11400000, guid: fb084ff38d5802d419c952b62cb357d8, type: 2}

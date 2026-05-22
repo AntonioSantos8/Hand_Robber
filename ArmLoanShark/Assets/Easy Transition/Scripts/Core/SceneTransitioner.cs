@@ -19,7 +19,7 @@ namespace PixeLadder.EasyTransition
 
         [Tooltip("The default transition effect to use if none is provided in the LoadScene call.")]
         [SerializeField] private TransitionEffect defaultTransition;
-
+        [SerializeField] private TransitionEffect secondTransition;
         // --- Private State ---
         private Image transitionImageInstance;
         private bool isTransitioning = false;
@@ -83,58 +83,77 @@ namespace PixeLadder.EasyTransition
             }
 
             var effectToUse = effect ?? defaultTransition;
+
             if (effectToUse == null)
             {
                 Debug.LogError("SceneTransitioner: No transition effect specified and no default is set.", this);
                 return;
             }
 
-            StartCoroutine(TransitionRoutine(placeToTransition, effectToUse, onComplete));
+            StartCoroutine(TransitionRoutine(placeToTransition, effectToUse, secondTransition, onComplete));
         }
-        private IEnumerator TransitionRoutine(Transform placeToTransition, TransitionEffect effect, System.Action onComplete = null)
+        private IEnumerator TransitionRoutine(
+    Transform placeToTransition,
+    TransitionEffect effect,
+    TransitionEffect secondEffect,
+    System.Action onComplete = null)
         {
             isTransitioning = true;
+
             transitionImageInstance.gameObject.SetActive(true);
 
-            // 1. Create a fresh instance of the material for this specific transition
-            Material materialInstance = new Material(effect.transitionMaterial);
+            Material material1 = new Material(effect.transitionMaterial);
 
-            // 2. CRITICAL FIX: Pass the RectSize (Aspect Ratio) to the shader immediately
             Rect rect = transitionImageInstance.rectTransform.rect;
-            materialInstance.SetVector(RectSizeID, new Vector4(rect.width, rect.height, 0, 0));
+            material1.SetVector(RectSizeID, new Vector4(rect.width, rect.height, 0, 0));
 
-            // 3. Apply custom effect properties
-            effect.SetEffectProperties(materialInstance);
+            effect.SetEffectProperties(material1);
 
-            // 4. Assign the material to the image
-            transitionImageInstance.material = materialInstance;
+            transitionImageInstance.material = material1;
 
-            // Run the fade-out animation
-            yield return effect.AnimateOut(transitionImageInstance);
+            Image secondImage = Instantiate(transitionImageInstance, transitionImageInstance.transform.parent);
 
-            // Load the new scene
+            Material material2 = new Material(secondEffect.transitionMaterial);
+
+            material2.SetVector(RectSizeID, new Vector4(rect.width, rect.height, 0, 0));
+
+            secondEffect.SetEffectProperties(material2);
+
+            secondImage.material = material2;
+
+            Coroutine c1 = StartCoroutine(effect.AnimateOut(transitionImageInstance));
+            Coroutine c2 = StartCoroutine(secondEffect.AnimateOut(secondImage));
+
+            yield return c1;
+            yield return c2;
+
             if (_player == null)
                 _player = GameObject.FindWithTag("Player");
 
-            if (_player == null)
+            if (_player != null)
             {
-                Debug.LogWarning("[SceneTransitioner] Player não encontrado para mover.");
-            }
-            else
-            {
+                Debug.Log($"[SceneTransitioner] Movendo jogador para {placeToTransition.position}.");
                 _player.transform.position = placeToTransition.position;
                 _player.transform.rotation = placeToTransition.rotation;
             }
-            // Fire event
+
             OnSceneLoaded?.Invoke();
 
-            // Run the fade-in animation
-            yield return effect.AnimateIn(transitionImageInstance);
+            Coroutine c3 = StartCoroutine(effect.AnimateIn(transitionImageInstance));
+            Coroutine c4 = StartCoroutine(secondEffect.AnimateIn(secondImage));
 
-            // Cleanup
+            yield return c3;
+            yield return c4;
+
             transitionImageInstance.gameObject.SetActive(false);
-            Destroy(materialInstance); // Clean up the material instance to prevent leaks
+
+            Destroy(secondImage.gameObject);
+
+            Destroy(material1);
+            Destroy(material2);
+
             isTransitioning = false;
+
             onComplete?.Invoke();
         }
     }

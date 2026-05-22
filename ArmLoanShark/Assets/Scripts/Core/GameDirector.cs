@@ -84,7 +84,7 @@ public class GameDirector : MonoBehaviour
         if (_isProcessing) return;
 
         _eventIndex++;
-
+        print($"[GameDirector] Avançando para evento {_eventIndex} do capítulo {_chapterIndex}.");
         var chapter = CurrentChapter;
         if (chapter == null || _eventIndex >= chapter.Events.Count)
         {
