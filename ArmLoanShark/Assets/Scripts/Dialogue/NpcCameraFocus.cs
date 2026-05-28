@@ -74,7 +74,6 @@ public class NPCCameraFocus : MonoBehaviour
     // ── Unity ─────────────────────────────────────────────────────────────────
     private void Awake()
     {
-        // fallback: usa o próprio transform como faceTarget
         if (faceTarget == null) faceTarget = transform;
     }
 
@@ -183,14 +182,13 @@ public class NPCCameraFocus : MonoBehaviour
         npcFaceCam.Priority  = focusPriority;
         if (gameplayCam != null) gameplayCam.Priority = gameplayPriority - 5;
 
-        // Cinemachine já faz o blend suave — apenas aguarda a duração do blend
         float blendTime = GetCinemachineBlendTime();
         DOVirtual.DelayedCall(blendTime, () => onComplete?.Invoke()).SetUpdate(true);
     }
 
     private void CinemachineFocusOut(Action onComplete)
     {
-        if (gameplayCam != null) gameplayCam.Priority = focusPriority + 1; // assume controle
+        if (gameplayCam != null) gameplayCam.Priority = focusPriority + 1;
         if (npcFaceCam  != null) npcFaceCam.Priority  = gameplayPriority - 10;
 
         float blendTime = GetCinemachineBlendTime();
@@ -209,7 +207,6 @@ public class NPCCameraFocus : MonoBehaviour
         return brain.m_DefaultBlend.BlendTime > 0f ? brain.m_DefaultBlend.BlendTime : 0.5f;
     }
 #else
-    // Stubs quando Cinemachine não está no projeto
     private void CinemachineFocusIn(Action onComplete) => DoTweenFocusIn(onComplete);
     private void CinemachineFocusOut(Action onComplete) => DoTweenFocusOut(onComplete);
 #endif

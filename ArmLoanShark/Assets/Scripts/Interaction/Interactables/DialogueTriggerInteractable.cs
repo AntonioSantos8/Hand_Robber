@@ -28,7 +28,6 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
     // ── Unity ─────────────────────────────────────────────────────────────────
     private void Awake()
     {
-        // Tenta resolver automaticamente se não foi atribuído no Inspector
         if (cameraFocus == null)
             cameraFocus = GetComponent<NPCCameraFocus>();
     }
@@ -43,7 +42,6 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
 
         if (cameraFocus != null && waitForZoomBeforeDialogue)
         {
-            // Zoom in → abre diálogo → diálogo encerra → zoom out → volta ao jogo
             cameraFocus.FocusOnNPC(() =>
             {
                 OpenDialogue();
@@ -51,13 +49,11 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
         }
         else if (cameraFocus != null)
         {
-            // Zoom e diálogo em paralelo
             cameraFocus.FocusOnNPC();
             OpenDialogue();
         }
         else
         {
-            // Sem câmera configurada: comportamento original
             OpenDialogue();
         }
     }
@@ -72,7 +68,6 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
     {
         if (cameraFocus != null)
         {
-            // Zoom out → depois restaura estado
             cameraFocus.ReleaseFocus(() => RestoreGameState());
         }
         else
