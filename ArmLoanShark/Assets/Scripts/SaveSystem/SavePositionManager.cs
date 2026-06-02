@@ -11,12 +11,21 @@ public class SavePosition
 }
 public class SavePositionManager : MonoBehaviour
 {
+    // Set to true before a ChangeSceneEvent transition so Start() doesn't override the spawn point
+    public static bool SkipPositionLoad = false;
+
     [SerializeField] private Transform playerTransform;
     [SerializeField] private TMP_Text saveTxt;
     [SerializeField] private AnimatedTextReveal _animatedTextReveal;
     [SerializeField] private Transform initialSpawn;
     private void Start()
     {
+        if (SkipPositionLoad)
+        {
+            SkipPositionLoad = false;
+            return;
+        }
+
         string path = Path.Combine(Application.persistentDataPath, "posicao.json");
 
         if (!File.Exists(path))

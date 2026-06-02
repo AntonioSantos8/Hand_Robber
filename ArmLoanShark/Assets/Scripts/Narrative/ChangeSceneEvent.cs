@@ -44,6 +44,7 @@ public class ChangeSceneEvent : NarrativeEvent
 
         if (fadeEffect != null)
             fadeEffect.duration = newDuration;
+        SavePositionManager.SkipPositionLoad = true;
         SceneTransitioner.Instance.LoadScene(targetTransform, null, () => Finish(onComplete));
     }
 }
