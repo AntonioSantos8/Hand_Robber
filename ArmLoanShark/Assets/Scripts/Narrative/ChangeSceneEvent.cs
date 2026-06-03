@@ -42,9 +42,17 @@ public class ChangeSceneEvent : NarrativeEvent
             return;
         }
 
-        if (fadeEffect != null)
-            fadeEffect.duration = newDuration;
         SavePositionManager.SkipPositionLoad = true;
-        SceneTransitioner.Instance.LoadScene(targetTransform, null, () => Finish(onComplete));
+
+        if (fadeEffect != null)
+        {
+            fadeEffect.duration = newDuration;
+            SceneTransitioner.Instance.LoadScene(targetTransform, fadeEffect, () => Finish(onComplete));
+        }
+        else
+        {
+            SceneTransitioner.Instance.TeleportPlayer(targetTransform);
+            Finish(onComplete);
+        }
     }
 }

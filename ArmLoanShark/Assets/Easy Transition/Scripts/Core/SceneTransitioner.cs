@@ -92,6 +92,20 @@ namespace PixeLadder.EasyTransition
 
             StartCoroutine(TransitionRoutine(placeToTransition, effectToUse, secondTransition, onComplete));
         }
+        public void TeleportPlayer(Transform target)
+        {
+            if (_player == null)
+                _player = GameObject.FindWithTag("Player");
+            if (_player != null)
+            {
+                var cc = _player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                _player.transform.position = target.position;
+                _player.transform.rotation = target.rotation;
+                if (cc != null) cc.enabled = true;
+            }
+        }
+
         private IEnumerator TransitionRoutine(
     Transform placeToTransition,
     TransitionEffect effect,
@@ -133,8 +147,11 @@ namespace PixeLadder.EasyTransition
             if (_player != null)
             {
                 Debug.Log($"[SceneTransitioner] Movendo jogador para {placeToTransition.position}.");
+                var cc = _player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
                 _player.transform.position = placeToTransition.position;
                 _player.transform.rotation = placeToTransition.rotation;
+                if (cc != null) cc.enabled = true;
             }
 
             OnSceneLoaded?.Invoke();

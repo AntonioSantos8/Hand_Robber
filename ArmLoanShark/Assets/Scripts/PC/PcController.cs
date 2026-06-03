@@ -1,38 +1,158 @@
+using DG.Tweening;
 using System.Collections;
 using TMPro;
-using Unity.VisualScripting;
+using Unity.Cinemachine;
 using UnityEngine;
 
-public class PcController : MonoBehaviour
+[DisallowMultipleComponent]
+public class PcController : MonoBehaviour, IInteractable
 {
+    // ── State ─────────────────────────────────────────────────────────────────
+    public enum PcState { Off, On, InSession }
+
+    public PcState CurrentState { get; private set; } = PcState.Off;
+
+    // ── Inspector ─────────────────────────────────────────────────────────────
+    [Header("Screen")]
     [SerializeField] private GameObject _screen;
-    [SerializeField] private TMP_Text message;
+    [SerializeField] private TMP_Text _statusText;
+    [SerializeField] private float _bootDuration = 1f;
+
+    [Header("Camera")]
+    [Tooltip("CinemachineCamera apontada para a tela do PC.")]
+    [SerializeField] private CinemachineCamera _pcVirtualCamera;
+    [SerializeField] private int _pcCamActivePriority = 20;
+
+    [Header("Browser UI")]
+    [SerializeField] private PcBrowserUI _browserUI;
+    [SerializeField] private CanvasGroup _browserCanvasGroup;
+    [SerializeField] private float _uiFadeDuration = 0.4f;
+
+    [Header("Player")]
+    [SerializeField] private PlayerController _player;
+
+    // ── IInteractable ──────────────────────────────────────────────────────────
+    public string InteractionLabel => CurrentState == PcState.Off ? "Ligar PC" : "Desligar PC";
+    public bool CanInteract => CurrentState != PcState.InSession;
+
+    // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void Start()
     {
         _screen.SetActive(false);
-        message.text = "";
+        SetBrowserVisible(false, instant: true);
+
+        if (_pcVirtualCamera != null)
+            _pcVirtualCamera.Priority = 0;
     }
-    public void Turn(bool turn)
+
+    private void Update()
     {
-        StartCoroutine(TogglePcRoutine(turn));
+        if (CurrentState == PcState.InSession && Input.GetKeyDown(KeyCode.Escape))
+            ExitSession();
     }
-    private IEnumerator TogglePcRoutine(bool turn)
+
+    // ── IInteractable ──────────────────────────────────────────────────────────
+    public void Interact()
     {
-        if (turn)
+        if (!CanInteract) return;
+        if (CurrentState == PcState.Off) TurnOn();
+        else TurnOff();
+    }
+
+    public void OnFocus() { }
+    public void OnLoseFocus() { }
+
+    // ── Public API ────────────────────────────────────────────────────────────
+
+    public void TurnOn()
+    {
+        if (CurrentState != PcState.Off) return;
+        CurrentState = PcState.On;
+        StartCoroutine(BootRoutine());
+    }
+
+    public void TurnOff()
+    {
+        if (CurrentState != PcState.On) return;
+        CurrentState = PcState.Off;
+        StartCoroutine(ShutdownRoutine());
+    }
+
+    public void EnterSession()
+    {
+        if (CurrentState == PcState.InSession) return;
+
+        if (CurrentState == PcState.Off)
+            TurnOn();
+
+        CurrentState = PcState.InSession;
+
+        GameDirector.Instance.SetState(GameState.Cutscene);
+        _player.UnlockCursor();
+
+        if (_pcVirtualCamera != null)
+            _pcVirtualCamera.Priority = _pcCamActivePriority;
+
+        SetBrowserVisible(true, instant: false);
+        _browserUI?.Show();
+    }
+
+    public void ExitSession()
+    {
+        if (CurrentState != PcState.InSession) return;
+        CurrentState = PcState.On;
+
+        if (_pcVirtualCamera != null)
+            _pcVirtualCamera.Priority = 0;
+
+        SetBrowserVisible(false, instant: false);
+        _browserUI?.Hide();
+
+        GameDirector.Instance.SetState(GameState.Exploring);
+    }
+
+    // ── Private ───────────────────────────────────────────────────────────────
+
+    private void SetBrowserVisible(bool visible, bool instant)
+    {
+        if (_browserCanvasGroup == null) return;
+
+        _browserCanvasGroup.DOKill();
+
+        float target = visible ? 1f : 0f;
+
+        if (instant)
         {
-            message.text = "Turning on...";
-            yield return new WaitForSeconds(1f);
-            message.text = "";
-            _screen.SetActive(true);
-            turn = false;
+            _browserCanvasGroup.alpha = target;
         }
         else
         {
-            message.text = "Turning off...";
-            yield return new WaitForSeconds(1f);
-            message.text = "";
-            _screen.SetActive(false);
-            turn = true;
+            _browserCanvasGroup.DOFade(target, _uiFadeDuration)
+                .SetEase(visible ? Ease.OutQuad : Ease.InQuad);
         }
+
+        _browserCanvasGroup.interactable = visible;
+        _browserCanvasGroup.blocksRaycasts = visible;
+    }
+
+    private IEnumerator BootRoutine()
+    {
+        _screen.SetActive(true);
+        if (_statusText != null)
+        {
+            _statusText.text = "Iniciando...";
+            yield return new WaitForSeconds(_bootDuration);
+            _statusText.text = "";
+        }
+    }
+
+    private IEnumerator ShutdownRoutine()
+    {
+        if (_statusText != null)
+            _statusText.text = "Desligando...";
+        yield return new WaitForSeconds(0.5f);
+        _screen.SetActive(false);
+        if (_statusText != null)
+            _statusText.text = "";
     }
 }
