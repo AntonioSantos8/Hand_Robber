@@ -27,7 +27,7 @@ public class PcController : MonoBehaviour, IInteractable
     [SerializeField] private PcBrowserUI _browserUI;
     [SerializeField] private CanvasGroup _browserCanvasGroup;
     [SerializeField] private float _uiFadeDuration = 0.4f;
-
+    [SerializeField] private GameObject initialButtons;
     [Header("Player")]
     [SerializeField] private PlayerController _player;
 
@@ -130,7 +130,7 @@ public class PcController : MonoBehaviour, IInteractable
             _browserCanvasGroup.DOFade(target, _uiFadeDuration)
                 .SetEase(visible ? Ease.OutQuad : Ease.InQuad);
         }
-
+        initialButtons.SetActive(visible);
         _browserCanvasGroup.interactable = visible;
         _browserCanvasGroup.blocksRaycasts = visible;
     }

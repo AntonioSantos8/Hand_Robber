@@ -1,23 +1,28 @@
-using UnityEngine;
-using System.IO;
 using System.Collections;
-using Unity.VisualScripting;
-using TMPro;
+using System.IO;
 using BitWave_Labs.AnimatedTextReveal;
+using TMPro;
+using UnityEngine;
+
 [System.Serializable]
-public class SavePosition
+public class PositionSaveData
 {
     public float x, y, z;
 }
+
 public class SavePositionManager : MonoBehaviour
 {
-    // Set to true before a ChangeSceneEvent transition so Start() doesn't override the spawn point
+    // Set to true before a ChangeSceneEvent transition so Start() doesn't override the spawn point.
     public static bool SkipPositionLoad = false;
 
     [SerializeField] private Transform playerTransform;
     [SerializeField] private TMP_Text saveTxt;
     [SerializeField] private AnimatedTextReveal _animatedTextReveal;
     [SerializeField] private Transform initialSpawn;
+
+    private string SaveFilePath => Path.Combine(Application.persistentDataPath, "posicao.json");
+
+    // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void Start()
     {
         if (SkipPositionLoad)
@@ -26,62 +31,70 @@ public class SavePositionManager : MonoBehaviour
             return;
         }
 
-        string path = Path.Combine(Application.persistentDataPath, "posicao.json");
-
-        if (!File.Exists(path))
-        {
-            playerTransform.position = initialSpawn.position;
-        }
+        if (!File.Exists(SaveFilePath))
+            SetPlayerPosition(initialSpawn != null ? initialSpawn.position : Vector3.zero);
         else
-        {
             LoadPosition();
-        }
     }
+
+    // ── Public API ────────────────────────────────────────────────────────────
+
     public void SavePosition()
     {
-        StartCoroutine(GameSaveFeedback());
+        if (playerTransform == null) return;
 
-        SavePosition save = new SavePosition();
-        save.x = playerTransform.position.x;
-        save.y = playerTransform.position.y;
-        save.z = playerTransform.position.z;
+        var data = new PositionSaveData
+        {
+            x = playerTransform.position.x,
+            y = playerTransform.position.y,
+            z = playerTransform.position.z
+        };
 
-        string json = JsonUtility.ToJson(save, true);
-        File.WriteAllText(Application.persistentDataPath + "/posicao.json", json);
-
-        Debug.Log("Posição salva: " + json);
+        File.WriteAllText(SaveFilePath, JsonUtility.ToJson(data, true));
+        Debug.Log($"[Save] Posição salva: {playerTransform.position}");
+        StartCoroutine(SaveFeedbackRoutine());
     }
+
     public void LoadPosition()
     {
-        Debug.Log("Tentando carregar posição...");
-        string path = Application.persistentDataPath + "/posicao.json";
+        if (playerTransform == null) return;
 
-        if (File.Exists(path))
+        if (!File.Exists(SaveFilePath))
         {
-            string json = File.ReadAllText(path);
-            SavePosition save = JsonUtility.FromJson<SavePosition>(json);
+            SetPlayerPosition(initialSpawn != null ? initialSpawn.position : Vector3.zero);
+            return;
+        }
 
-            playerTransform.position = new Vector3(save.x, save.y, save.z);
-            Debug.Log("Posição carregada: " + json);
-        }
-        else
-        {
-            playerTransform.position = initialSpawn.position;
-        }
+        string json = File.ReadAllText(SaveFilePath);
+        var data = JsonUtility.FromJson<PositionSaveData>(json);
+        SetPlayerPosition(new Vector3(data.x, data.y, data.z));
+        Debug.Log($"[Save] Posição carregada: {playerTransform.position}");
     }
+
     public void DeleteSave()
     {
-        string path = Application.persistentDataPath + "/posicao.json";
-        if (File.Exists(path))
-        {
-            File.Delete(path);
-        }
+        if (File.Exists(SaveFilePath))
+            File.Delete(SaveFilePath);
     }
-    private IEnumerator GameSaveFeedback()
+
+    // ── Private ───────────────────────────────────────────────────────────────
+
+    // CharacterController resists direct transform.position changes — must disable it first.
+    private void SetPlayerPosition(Vector3 position)
     {
-        saveTxt.text = "Saving game...";
-        yield return new WaitForSeconds(2f);
-        saveTxt.text = "Game saved!";
+        var cc = playerTransform.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+        playerTransform.position = position;
+        if (cc != null) cc.enabled = true;
+    }
+
+    private IEnumerator SaveFeedbackRoutine()
+    {
+        if (saveTxt == null) yield break;
+
+        saveTxt.text = "Salvando...";
+        yield return new WaitForSeconds(1f);
+        saveTxt.text = "Jogo salvo!";
         yield return new WaitForSeconds(2f);
         saveTxt.text = "";
     }

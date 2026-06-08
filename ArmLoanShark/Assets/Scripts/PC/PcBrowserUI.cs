@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 /// <summary>
 /// Gerencia as páginas do browser do PC.
-/// Cada página é um GameObject filho — o navegador faz fade entre elas.
-/// Chame NavigateTo("pageId") por botões no inspector ou por código.
+/// Cada página tem seu painel e sua lista de botões navegáveis.
+/// Use NavigateTo("pageId") em botões no inspector para trocar de página.
 /// </summary>
 public class PcBrowserUI : MonoBehaviour
 {
@@ -28,6 +29,9 @@ public class PcBrowserUI : MonoBehaviour
     [SerializeField] private CanvasGroup _pageGroup;
     [SerializeField] private float _transitionDuration = 0.2f;
 
+    [Header("Navigation")]
+    [SerializeField] private PcButtonNavigator _navigator;
+
     [Header("Cemetery Found")]
     [Tooltip("Disparado uma única vez quando o cemitério é selecionado.")]
     [SerializeField] private UnityEvent _onCemeteryFound;
@@ -35,6 +39,7 @@ public class PcBrowserUI : MonoBehaviour
     // ── State ─────────────────────────────────────────────────────────────────
     private BrowserPage _current;
     private bool _cemeteryFound;
+    private bool _transitioning;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void Awake()
@@ -47,19 +52,23 @@ public class PcBrowserUI : MonoBehaviour
 
     public void Show()
     {
+        _cemeteryFound = false;
         NavigateTo(_startPageId);
     }
 
     public void Hide()
     {
+        _navigator?.Clear();
         if (_current != null)
             _current.Panel.SetActive(false);
         _current = null;
     }
 
-    /// <summary>Navega para uma página pelo ID. Use em botões no inspector.</summary>
+    /// <summary>Navega para uma página pelo ID. Conecte em botões no inspector.</summary>
     public void NavigateTo(string pageId)
     {
+        if (_transitioning) return;
+
         var next = _pages.Find(p => p.PageId == pageId);
         if (next == null)
         {
@@ -69,11 +78,14 @@ public class PcBrowserUI : MonoBehaviour
 
         if (_pageGroup != null)
         {
+            _transitioning = true;
+            _navigator?.Clear();
+
             _pageGroup.DOKill();
             _pageGroup.DOFade(0f, _transitionDuration).OnComplete(() =>
             {
                 SwapPage(next);
-                _pageGroup.DOFade(1f, _transitionDuration);
+                _pageGroup.DOFade(1f, _transitionDuration).OnComplete(() => _transitioning = false);
             });
         }
         else
@@ -83,18 +95,18 @@ public class PcBrowserUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Chame este método pelo onClick de um botão quando o jogador selecionar o cemitério.
-    /// Dispara _onCemeteryFound uma única vez e navega para a página de detalhes.
+    /// Chame no onClick de um botão quando o jogador selecionar o cemitério.
+    /// Navega para a página "cemetery" e dispara _onCemeteryFound uma única vez.
     /// </summary>
     public void SelectCemetery()
     {
+        NavigateTo("cemetery");
+
         if (!_cemeteryFound)
         {
             _cemeteryFound = true;
             _onCemeteryFound?.Invoke();
         }
-
-        NavigateTo("cemetery");
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
@@ -106,5 +118,9 @@ public class PcBrowserUI : MonoBehaviour
 
         _current = next;
         _current.Panel.SetActive(true);
+
+        // Auto-coleta todos os botões ativos do painel, na ordem da hierarquia.
+        var buttons = new List<Button>(_current.Panel.GetComponentsInChildren<Button>());
+        _navigator?.SetButtons(buttons);
     }
 }
