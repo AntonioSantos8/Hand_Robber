@@ -15,8 +15,22 @@ public class PcButtonNavigator : MonoBehaviour
     private List<Button> _buttons = new();
     private readonly Dictionary<int, Vector3> _originalScales = new();
     private int _index;
+    private bool _paused;
 
     // ── Public API ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Pausa a navegação. Use quando uma página assume o input (ex: NexoLockUI).
+    /// Restaure com Resume().
+    /// </summary>
+    public void Pause()
+    {
+        _paused = true;
+        DeselectCurrent();
+    }
+
+    /// <summary>Retoma a navegação por botões.</summary>
+    public void Resume() => _paused = false;
 
     public void SetButtons(List<Button> buttons)
     {
@@ -44,6 +58,7 @@ public class PcButtonNavigator : MonoBehaviour
 
     private void Update()
     {
+        if (_paused) return;
         if (_pc == null || _pc.CurrentState != PcController.PcState.InSession) return;
         if (_buttons.Count == 0) return;
 

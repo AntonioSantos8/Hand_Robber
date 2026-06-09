@@ -58,9 +58,12 @@ public class PcBrowserUI : MonoBehaviour
 
     public void Hide()
     {
-        _navigator?.Clear();
         if (_current != null)
+        {
+            _current.Panel.GetComponent<IPcPageBehaviour>()?.OnHide();
             _current.Panel.SetActive(false);
+        }
+        _navigator?.Clear();
         _current = null;
     }
 
@@ -114,13 +117,26 @@ public class PcBrowserUI : MonoBehaviour
     private void SwapPage(BrowserPage next)
     {
         if (_current != null)
+        {
+            // Notifica a página atual antes de ocultá-la
+            _current.Panel.GetComponent<IPcPageBehaviour>()?.OnHide();
             _current.Panel.SetActive(false);
+        }
 
         _current = next;
         _current.Panel.SetActive(true);
 
-        // Auto-coleta todos os botões ativos do painel, na ordem da hierarquia.
-        var buttons = new List<Button>(_current.Panel.GetComponentsInChildren<Button>());
-        _navigator?.SetButtons(buttons);
+        var pageBehaviour = _current.Panel.GetComponent<IPcPageBehaviour>();
+        if (pageBehaviour != null)
+        {
+            // A página assume o controle de input — navigator será pausado por ela
+            pageBehaviour.OnShow();
+        }
+        else
+        {
+            // Página normal: navigator auto-coleta botões do painel
+            var buttons = new List<Button>(_current.Panel.GetComponentsInChildren<Button>());
+            _navigator?.SetButtons(buttons);
+        }
     }
 }
