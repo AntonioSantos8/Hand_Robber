@@ -60,7 +60,7 @@ public class PcBrowserUI : MonoBehaviour
     {
         if (_current != null)
         {
-            _current.Panel.GetComponent<IPcPageBehaviour>()?.OnHide();
+            _current.Panel.GetComponentInChildren<IPcPageBehaviour>()?.OnHide();
             _current.Panel.SetActive(false);
         }
         _navigator?.Clear();
@@ -119,14 +119,14 @@ public class PcBrowserUI : MonoBehaviour
         if (_current != null)
         {
             // Notifica a página atual antes de ocultá-la
-            _current.Panel.GetComponent<IPcPageBehaviour>()?.OnHide();
+            _current.Panel.GetComponentInChildren<IPcPageBehaviour>()?.OnHide();
             _current.Panel.SetActive(false);
         }
 
         _current = next;
         _current.Panel.SetActive(true);
 
-        var pageBehaviour = _current.Panel.GetComponent<IPcPageBehaviour>();
+        var pageBehaviour = _current.Panel.GetComponentInChildren<IPcPageBehaviour>();
         if (pageBehaviour != null)
         {
             // A página assume o controle de input — navigator será pausado por ela
