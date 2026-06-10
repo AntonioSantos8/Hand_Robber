@@ -17,19 +17,12 @@ public class PcButtonNavigator : MonoBehaviour
     private int _index;
     private bool _paused;
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Pausa a navegação. Use quando uma página assume o input (ex: NexoLockUI).
-    /// Restaure com Resume().
-    /// </summary>
     public void Pause()
     {
         _paused = true;
         DeselectCurrent();
     }
 
-    /// <summary>Retoma a navegação por botões.</summary>
     public void Resume() => _paused = false;
 
     public void SetButtons(List<Button> buttons)
@@ -54,8 +47,6 @@ public class PcButtonNavigator : MonoBehaviour
         _originalScales.Clear();
     }
 
-    // ── Unity lifecycle ───────────────────────────────────────────────────────
-
     private void Update()
     {
         if (_paused) return;
@@ -67,8 +58,6 @@ public class PcButtonNavigator : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             Confirm();
     }
-
-    // ── Private ───────────────────────────────────────────────────────────────
 
     private void Move(int dir)
     {

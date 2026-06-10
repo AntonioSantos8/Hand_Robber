@@ -7,19 +7,16 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class PcController : MonoBehaviour, IInteractable
 {
-    // ── State ─────────────────────────────────────────────────────────────────
     public enum PcState { Off, On, InSession }
 
     public PcState CurrentState { get; private set; } = PcState.Off;
 
-    // ── Inspector ─────────────────────────────────────────────────────────────
     [Header("Screen")]
     [SerializeField] private GameObject _screen;
     [SerializeField] private TMP_Text _statusText;
     [SerializeField] private float _bootDuration = 1f;
 
     [Header("Camera")]
-    [Tooltip("CinemachineCamera apontada para a tela do PC.")]
     [SerializeField] private CinemachineCamera _pcVirtualCamera;
     [SerializeField] private int _pcCamActivePriority = 20;
 
@@ -28,14 +25,13 @@ public class PcController : MonoBehaviour, IInteractable
     [SerializeField] private CanvasGroup _browserCanvasGroup;
     [SerializeField] private float _uiFadeDuration = 0.4f;
     [SerializeField] private GameObject initialButtons;
+
     [Header("Player")]
     [SerializeField] private PlayerController _player;
 
-    // ── IInteractable ──────────────────────────────────────────────────────────
     public string InteractionLabel => CurrentState == PcState.Off ? "Ligar PC" : "Desligar PC";
     public bool CanInteract => CurrentState != PcState.InSession;
 
-    // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void Start()
     {
         _screen.SetActive(false);
@@ -51,7 +47,6 @@ public class PcController : MonoBehaviour, IInteractable
             ExitSession();
     }
 
-    // ── IInteractable ──────────────────────────────────────────────────────────
     public void Interact()
     {
         if (!CanInteract) return;
@@ -61,8 +56,6 @@ public class PcController : MonoBehaviour, IInteractable
 
     public void OnFocus() { }
     public void OnLoseFocus() { }
-
-    // ── Public API ────────────────────────────────────────────────────────────
 
     public void TurnOn()
     {
@@ -110,8 +103,6 @@ public class PcController : MonoBehaviour, IInteractable
 
         GameDirector.Instance.SetState(GameState.Exploring);
     }
-
-    // ── Private ───────────────────────────────────────────────────────────────
 
     private void SetBrowserVisible(bool visible, bool instant)
     {
