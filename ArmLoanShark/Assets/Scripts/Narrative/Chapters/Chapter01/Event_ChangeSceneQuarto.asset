@@ -18,3 +18,18 @@ MonoBehaviour:
   sceneTag: Quarto
   fadeEffect: {fileID: 11400000, guid: fb084ff38d5802d419c952b62cb357d8, type: 2}
   newDuration: 3
+  OnSceneChanged:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 3396792863393558009, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+        m_TargetAssemblyTypeName: EventsFunc, Assembly-CSharp
+        m_MethodName: ChangeMissionText
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: tetete
+          m_BoolArgument: 0
+        m_CallState: 2

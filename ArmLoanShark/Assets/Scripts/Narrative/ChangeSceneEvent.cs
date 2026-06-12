@@ -2,6 +2,7 @@ using System;
 using PixeLadder.EasyTransition;
 using PixeLadder.EasyTransition.Effects;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem.Interactions;
 
 [CreateAssetMenu(fileName = "Event_ChangeScene", menuName = "Narrative/Events/Change Scene")]
@@ -15,6 +16,7 @@ public class ChangeSceneEvent : NarrativeEvent
 
     public PixelateEffect fadeEffect;
     public float newDuration;
+    public UnityEvent OnSceneChanged;
 
     public override void Execute(Action onComplete)
     {
@@ -32,6 +34,7 @@ public class ChangeSceneEvent : NarrativeEvent
             else
             {
                 targetTransform = obj.transform;
+                OnSceneChanged?.Invoke();
             }
         }
 
@@ -48,10 +51,12 @@ public class ChangeSceneEvent : NarrativeEvent
         {
             fadeEffect.duration = newDuration;
             SceneTransitioner.Instance.LoadScene(targetTransform, fadeEffect, () => Finish(onComplete));
+            OnSceneChanged?.Invoke();
         }
         else
         {
             SceneTransitioner.Instance.TeleportPlayer(targetTransform);
+            OnSceneChanged?.Invoke();
             Finish(onComplete);
         }
     }
