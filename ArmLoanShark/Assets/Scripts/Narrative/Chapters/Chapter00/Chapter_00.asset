@@ -17,6 +17,5 @@ MonoBehaviour:
   Description: "Cena 1 ( Sem aviso nem descri\xE7\xE3o nosso protagonista tem apenas
     uma op\xE7\xE3o: Ir at\xE9 o fim do corredor escuro onde vai ter apenas uma luz)"
   Events:
-  - {fileID: 11400000, guid: 960583f3455a04042830a97e9c9af8f7, type: 2}
   - {fileID: 11400000, guid: 0cd32d78f68d6b441ad455db301d7c4a, type: 2}
   - {fileID: 11400000, guid: 540ab7dc8839d3d4b8afe3dca4f3220e, type: 2}
