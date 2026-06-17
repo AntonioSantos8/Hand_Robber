@@ -205,7 +205,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
         }
 
         _onUnlocked?.Invoke();
-        _browser?.NavigateTo(_successPageId);
+        _browser?.SelectCemetery();
         _isConnecting = false;
     }
 

@@ -29,6 +29,7 @@ public class GameDirector : MonoBehaviour
     private bool _isProcessing = false;
     [SerializeField] private PlayerController _player;
     private SavePositionManager _savePositionManager;
+    private EventsFunc _eventsFunc;
     // ── Events ────────────────────────────────────────────────────────────────
     /// <summary>Disparado sempre que o GameState muda.</summary>
     public event Action<GameState> OnStateChanged;
@@ -45,6 +46,7 @@ public class GameDirector : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
         _savePositionManager = GetComponent<SavePositionManager>();
+        _eventsFunc = GetComponent<EventsFunc>();
     }
 
     void Start()
@@ -127,6 +129,9 @@ public class GameDirector : MonoBehaviour
         _isProcessing = false;
 
         OnChapterStarted?.Invoke(chapter);
+
+        if (!string.IsNullOrEmpty(chapter.MissionText))
+            _eventsFunc?.ChangeMissionText(chapter.MissionText);
 
         if (!string.IsNullOrEmpty(chapter.SceneName) && SceneManager.GetActiveScene().name != chapter.SceneName)
             SceneManager.LoadScene(chapter.SceneName);

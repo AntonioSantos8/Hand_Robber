@@ -86,7 +86,7 @@ public class PcBrowserUI : MonoBehaviour
 
     public void SelectCemetery()
     {
-        NavigateTo("cemetery");
+        NavigateTo("DeepWeb");
 
         if (!_cemeteryFound)
         {

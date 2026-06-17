@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Chapter02
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
   ChapterName: Find cemetary
-  SceneName:
+  SceneName: 
+  MissionText: Use pc to find the **PLACE**
   Description: 
   Events:
   - {fileID: 11400000, guid: c01d9bdd692fc6646b7ebcbc0f7af071, type: 2}

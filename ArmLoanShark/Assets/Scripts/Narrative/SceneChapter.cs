@@ -14,6 +14,9 @@ public class SceneChapter : ScriptableObject
     [Tooltip("Nome da cena Unity a carregar. Deixe vazio para não trocar de cena.")]
     public string SceneName = "";
 
+    [Tooltip("Texto exibido no mission text ao iniciar este capítulo. Deixe vazio para não alterar.")]
+    public string MissionText = "";
+
     [TextArea(2, 4)]
     public string Description = "";
 
