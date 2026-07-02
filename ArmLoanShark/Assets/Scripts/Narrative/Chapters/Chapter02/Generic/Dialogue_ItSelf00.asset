@@ -13,12 +13,38 @@ MonoBehaviour:
   m_Name: Dialogue_ItSelf00
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSO
   RequireInputToAdvance: 1
-  TypingSpeedOverride: 0
+  TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: oi
-    Text: oioioio
+  - SpeakerName: Me
+    Text: Oh i find that shit!
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
+  - SpeakerName: Me
+    Text: Now i can steal those arms!
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: Me
+    Text: '*Press ESC to exit PC*'
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 7111322829955026838, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+          m_TargetAssemblyTypeName: BlinkText, Assembly-CSharp
+          m_MethodName: StartBlink
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2

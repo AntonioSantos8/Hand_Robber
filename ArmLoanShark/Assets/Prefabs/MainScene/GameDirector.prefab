@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3396792863393558009}
   - component: {fileID: 4675463689019514842}
   - component: {fileID: 5508525703170902117}
+  - component: {fileID: 7111322829955026838}
   m_Layer: 0
   m_Name: GameDirector
   m_TagString: Untagged
@@ -109,3 +110,19 @@ MonoBehaviour:
   transitionImagePrefab: {fileID: 4852114888046675387, guid: 4414e5d3286e8584ca7d55ae716d253e, type: 3}
   defaultTransition: {fileID: 11400000, guid: 18074b42923cc6e479c3916d7aa6bee7, type: 2}
   secondTransition: {fileID: 0}
+--- !u!114 &7111322829955026838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4171959502913125377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de897230fb947d845adc558454e7edee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlinkText
+  textMesh: {fileID: 0}
+  blinkSpeed: 2
+  minAlpha: 0
+  maxAlpha: 1

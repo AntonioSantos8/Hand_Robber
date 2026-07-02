@@ -145,10 +145,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2438484691603369900}
     m_Modifications:
+    - target: {fileID: 3033602768269955744, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: chapters.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3033602768269955744, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: 'chapters.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: d26ef70c20e520d4da6e7bf7d1cc3215, type: 2}
     - target: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
       propertyPath: m_Name
       value: GameDirector
       objectReference: {fileID: 0}
+    - target: {fileID: 5508525703170902117, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: secondTransition
+      value: 
+      objectReference: {fileID: 11400000, guid: 18074b42923cc6e479c3916d7aa6bee7, type: 2}
+    - target: {fileID: 5508525703170902117, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: defaultTransition
+      value: 
+      objectReference: {fileID: 11400000, guid: fb084ff38d5802d419c952b62cb357d8, type: 2}
     - target: {fileID: 8916106676833742435, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -192,8 +208,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6299161641783593026}
   m_SourcePrefab: {fileID: 100100000, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+--- !u!1 &3155140869405316492 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+  m_PrefabInstance: {fileID: 1309572186856171917}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6299161641783593026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3155140869405316492}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de897230fb947d845adc558454e7edee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlinkText
+  textMesh: {fileID: 0}
+  blinkSpeed: 2
+  minAlpha: 0
+  maxAlpha: 1
 --- !u!4 &7606816437711325166 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8916106676833742435, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
