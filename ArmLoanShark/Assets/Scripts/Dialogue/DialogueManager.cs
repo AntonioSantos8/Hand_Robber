@@ -6,12 +6,9 @@ using TMPro;
 using DG.Tweening;
 
 /// <summary>
-/// Gerencia a exibição de diálogos com efeito typewriter estilo PSX (Fears to Fathom).
-/// Requer um Canvas com os elementos configurados no Inspector.
-///
-/// RESPONSABILIDADE: exibir e controlar o fluxo de linhas de diálogo.
-/// Mudanças de GameState são responsabilidade de quem chama StartDialogue
-/// (DialogueEvent, DialogueTriggerInteractable, etc.) — não deste manager.
+/// Gerencia a exibição de diálogos com typewriter estilo PSX.
+/// Responsabilidade: exibir e controlar o fluxo de linhas de diálogo.
+/// GameState é responsabilidade de quem chama StartDialogue (DialogueEvent etc.).
 /// </summary>
 public class DialogueManager : MonoBehaviour
 {
@@ -20,42 +17,57 @@ public class DialogueManager : MonoBehaviour
 
     // ── Inspector ─────────────────────────────────────────────────────────────
     [Header("UI References")]
-    [SerializeField] private CanvasGroup dialoguePanel;
-    [SerializeField] private TextMeshProUGUI speakerNameText;
-    [SerializeField] private TextMeshProUGUI dialogueText;
-    [SerializeField] private GameObject continueIndicator;
-    [SerializeField] private Image speakerNameBackground;
+    [SerializeField] private CanvasGroup        dialoguePanel;
+    [SerializeField] private TextMeshProUGUI    speakerNameText;
+    [SerializeField] private TextMeshProUGUI    dialogueText;
+    [SerializeField] private GameObject         continueIndicator;
+    [SerializeField] private Image              speakerNameBackground;
 
-    [Header("Typewriter Settings")]
-    [SerializeField] private float defaultTypingSpeed = 30f;
-    [SerializeField] private float punctuationPause = 0.15f;
+    [Header("Typewriter")]
+    [SerializeField] private float  defaultTypingSpeed = 30f;
+    [SerializeField] private float  punctuationPause   = 0.18f;
     [SerializeField] private AudioSource typingSource;
-    [SerializeField] private AudioClip typingLoop;
+    [SerializeField] private AudioClip   typingLoop;
 
-    [Header("PSX / Glitch")]
-    [Tooltip("Ativa efeito de glitch leve no texto durante a digitação")]
-    [SerializeField] private bool enableGlitchEffect = true;
-    [SerializeField] private float glitchChance = 0.05f;
+    [Header("Glitch")]
+    [SerializeField] private bool  enableGlitchEffect = true;
+    [SerializeField] private float glitchChance       = 0.06f;
 
-    [Header("Transitions")]
-    [SerializeField] private float panelFadeInDuration = 0.3f;
-    [SerializeField] private float panelFadeOutDuration = 0.25f;
+    [Header("Panel Animation")]
+    [SerializeField] private float panelFadeInDuration  = 0.28f;
+    [SerializeField] private float panelFadeOutDuration = 0.22f;
+    [SerializeField] private float panelSlideOffset     = 24f;
+
+    [Header("Line Transition")]
+    [SerializeField] private float lineCrossfadeDuration = 0.08f;
+
+    [Header("Continue Indicator")]
+    [SerializeField] private float continueBounceHeight = 7f;
+    [SerializeField] private float continueBounceSpeed  = 0.42f;
 
     [Header("Input")]
     [SerializeField] private KeyCode advanceKey = KeyCode.Mouse0;
-    [SerializeField] private KeyCode skipKey = KeyCode.Space;
+    [SerializeField] private KeyCode skipKey    = KeyCode.Space;
 
     // ── State ─────────────────────────────────────────────────────────────────
     public bool IsActive { get; private set; }
 
     private DialogueSO _currentDialogue;
-    private Action _onDialogueComplete;
-    private int _lineIndex;
-    private bool _isTyping;
-    private bool _skipTyping;
-    private Coroutine _typingCoroutine;
+    private Action     _onDialogueComplete;
+    private int        _lineIndex;
+    private bool       _isTyping;
+    private bool       _skipTyping;
+    private Coroutine  _typingCoroutine;
+    private Coroutine  _lineCoroutine;
+    private bool       _panelOpen;
 
-    private bool _panelOpen;
+    // ── Cached components ─────────────────────────────────────────────────────
+    private RectTransform _panelRect;
+    private Vector2       _panelHomePos;
+    private CanvasGroup   _textGroup;
+    private CanvasGroup   _speakerGroup;
+    private RectTransform _continueRect;
+    private Vector2       _continueHomePos;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
     void Awake()
@@ -63,18 +75,29 @@ public class DialogueManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
 
-        dialoguePanel.alpha = 0f;
-        dialoguePanel.interactable = false;
+        dialoguePanel.alpha          = 0f;
+        dialoguePanel.interactable   = false;
         dialoguePanel.blocksRaycasts = false;
         continueIndicator.SetActive(false);
+
+        _panelRect   = dialoguePanel.GetComponent<RectTransform>();
+        _panelHomePos = _panelRect != null ? _panelRect.anchoredPosition : Vector2.zero;
+
+        // Add CanvasGroup to dialogue text for per-line crossfade
+        _textGroup = dialogueText.GetComponent<CanvasGroup>()
+                     ?? dialogueText.gameObject.AddComponent<CanvasGroup>();
+
+        // Add CanvasGroup to speaker name for reveal animation
+        _speakerGroup = speakerNameText.GetComponent<CanvasGroup>()
+                        ?? speakerNameText.gameObject.AddComponent<CanvasGroup>();
+
+        _continueRect    = continueIndicator.GetComponent<RectTransform>();
+        _continueHomePos = _continueRect != null ? _continueRect.anchoredPosition : Vector2.zero;
     }
 
     void Update()
     {
-        if (!IsActive) return;
-
-        if (!_panelOpen) return;
-
+        if (!IsActive || !_panelOpen) return;
         if (Input.GetKeyDown(advanceKey) || Input.GetKeyDown(skipKey))
             HandleInput();
     }
@@ -83,23 +106,21 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(DialogueSO dialogue, Action onComplete = null)
     {
-        ResetText();
-        if (dialogue == null || dialogue.Lines.Count == 0)
-        {
-            onComplete?.Invoke();
-            return;
-        }
+        if (dialogue == null || dialogue.Lines.Count == 0) { onComplete?.Invoke(); return; }
 
-        _currentDialogue = dialogue;
+        _currentDialogue    = dialogue;
         _onDialogueComplete = onComplete;
-        _lineIndex = 0;
-        IsActive = true;
-        _panelOpen = false;
+        _lineIndex          = 0;
+        IsActive            = true;
+        _panelOpen          = false;
 
-        OpenPanel(() => ShowLine(_lineIndex));
+        dialogueText.text    = "";
+        speakerNameText.text = "";
+
+        OpenPanel(() => ShowLine(0));
     }
 
-    // ── Private: flow ─────────────────────────────────────────────────────────
+    // ── Flow ──────────────────────────────────────────────────────────────────
 
     private void HandleInput()
     {
@@ -110,19 +131,14 @@ public class DialogueManager : MonoBehaviour
         }
         else
         {
+            FlashContinueIndicator();
             AdvanceLine();
         }
     }
-    private void ResetText()
-    {
-        if (dialogueText == null || speakerNameText == null) return;
-        dialogueText.text = "...";
-        speakerNameText.text = "???";
-    }
+
     private void AdvanceLine()
     {
         _lineIndex++;
-
         if (_lineIndex >= _currentDialogue.Lines.Count)
             EndDialogue();
         else
@@ -131,53 +147,67 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowLine(int index)
     {
+        if (_lineCoroutine != null) StopCoroutine(_lineCoroutine);
+        _lineCoroutine = StartCoroutine(ShowLineRoutine(index));
+    }
+
+    private IEnumerator ShowLineRoutine(int index)
+    {
         var line = _currentDialogue.Lines[index];
 
-        bool hasSpeaker = !string.IsNullOrEmpty(line.SpeakerName);
-        speakerNameText.text = hasSpeaker ? line.SpeakerName : "";
-        if (speakerNameBackground != null)
-            speakerNameBackground.gameObject.SetActive(hasSpeaker);
-
+        // Kill any running continue animation
+        KillContinueIndicator();
         continueIndicator.SetActive(false);
+
+        // Cross-fade: briefly dim text before new line
+        if (index > 0 && _textGroup != null)
+            yield return _textGroup.DOFade(0f, lineCrossfadeDuration)
+                                   .SetEase(Ease.InQuad).WaitForCompletion();
+
+        // Speaker name
+        bool hasSpeaker = !string.IsNullOrEmpty(line.SpeakerName);
+        UpdateSpeakerName(line.SpeakerName, hasSpeaker);
+
+        // Restore text opacity and begin typewriter
+        if (_textGroup != null) _textGroup.DOFade(1f, lineCrossfadeDuration).SetEase(Ease.OutQuad);
+
         line.OnLineStart?.Invoke();
 
         if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
-        _skipTyping = false;
+        _skipTyping      = false;
         _typingCoroutine = StartCoroutine(TypewriterRoutine(line));
+    }
+
+    private void UpdateSpeakerName(string name, bool visible)
+    {
+        if (!visible)
+        {
+            speakerNameText.text = "";
+            if (speakerNameBackground != null) speakerNameBackground.gameObject.SetActive(false);
+            return;
+        }
+
+        bool nameChanged = speakerNameText.text != name;
+        speakerNameText.text = name;
+        if (speakerNameBackground != null) speakerNameBackground.gameObject.SetActive(true);
+
+        if (nameChanged && _speakerGroup != null)
+        {
+            _speakerGroup.DOKill();
+            _speakerGroup.alpha = 0f;
+            _speakerGroup.DOFade(1f, 0.22f).SetEase(Ease.OutQuad);
+        }
     }
 
     private void EndDialogue()
     {
         IsActive = false;
-
-        if (_typingCoroutine != null)
-        {
-            StopCoroutine(_typingCoroutine);
-            _typingCoroutine = null;
-        }
-
-        ClosePanel(() =>
-        {
-            _onDialogueComplete?.Invoke();
-        });
+        if (_typingCoroutine != null) { StopCoroutine(_typingCoroutine); _typingCoroutine = null; }
+        if (_lineCoroutine   != null) { StopCoroutine(_lineCoroutine);   _lineCoroutine   = null; }
+        ClosePanel(() => _onDialogueComplete?.Invoke());
     }
 
-    private void StartTypingAudio()
-    {
-        if (typingSource == null || typingLoop == null) return;
-        if (typingSource.isPlaying) return;
-        typingSource.clip = typingLoop;
-        typingSource.loop = true;
-        typingSource.Play();
-    }
-
-    private void StopTypingAudio()
-    {
-        if (typingSource == null || !typingSource.isPlaying) return;
-        typingSource.Stop();
-    }
-
-    // ── Private: typewriter ───────────────────────────────────────────────────
+    // ── Typewriter ────────────────────────────────────────────────────────────
 
     private IEnumerator TypewriterRoutine(DialogueLine line)
     {
@@ -188,20 +218,17 @@ public class DialogueManager : MonoBehaviour
         if (fullText.Length == 0)
         {
             _isTyping = false;
-            OnLineTypingComplete(line);
+            OnLineComplete(line);
             yield break;
         }
 
         float speed = _currentDialogue.TypingSpeedOverride > 0
                       ? _currentDialogue.TypingSpeedOverride
                       : defaultTypingSpeed;
-
         speed = Mathf.Max(speed, 1f);
-        float timeBetweenChars = 1f / speed;
+        float delay = 1f / speed;
 
         var sb = new System.Text.StringBuilder(fullText.Length);
-        int charCount = 0;
-
         StartTypingAudio();
 
         for (int i = 0; i < fullText.Length; i++)
@@ -210,20 +237,27 @@ public class DialogueManager : MonoBehaviour
             {
                 dialogueText.text = fullText;
                 StopTypingAudio();
+                break;
             }
 
             char c = fullText[i];
             sb.Append(c);
-            charCount++;
 
-            dialogueText.text = sb.ToString();
+            bool isPunctuation = c == '.' || c == '!' || c == '?' || c == ',';
 
-            if (enableGlitchEffect && c != ' ' && i < fullText.Length - 1 && UnityEngine.Random.value < glitchChance)
+            // Glitch: flicker current char before revealing the real one
+            if (enableGlitchEffect && !isPunctuation && c != ' ' && i < fullText.Length - 1
+                && UnityEngine.Random.value < glitchChance)
             {
-                dialogueText.text = sb.ToString(0, sb.Length - 1) + (char)UnityEngine.Random.Range(33, 126);
+                dialogueText.text = sb.ToString(0, sb.Length - 1)
+                                    + (char)UnityEngine.Random.Range(33, 126);
+            }
+            else
+            {
+                dialogueText.text = sb.ToString();
             }
 
-            if (c == '.' || c == '!' || c == '?' || c == ',')
+            if (isPunctuation)
             {
                 StopTypingAudio();
                 yield return new WaitForSecondsRealtime(punctuationPause);
@@ -231,37 +265,63 @@ public class DialogueManager : MonoBehaviour
             }
             else
             {
-                yield return new WaitForSecondsRealtime(timeBetweenChars);
+                yield return new WaitForSecondsRealtime(delay);
             }
         }
 
+        // Ensure the full clean text is always shown after typing finishes
+        if (!_skipTyping) dialogueText.text = fullText;
+
         StopTypingAudio();
         _isTyping = false;
-
         yield return null;
-
-        OnLineTypingComplete(line);
+        OnLineComplete(line);
     }
 
-    private void OnLineTypingComplete(DialogueLine line)
+    private void OnLineComplete(DialogueLine line)
     {
         if (line.AutoAdvanceDelay > 0f)
         {
             DOVirtual.DelayedCall(line.AutoAdvanceDelay, AdvanceLine);
             return;
         }
-
         ShowContinueIndicator();
     }
 
-    // ── Private: UI transitions ───────────────────────────────────────────────
+    // ── Audio ─────────────────────────────────────────────────────────────────
+
+    private void StartTypingAudio()
+    {
+        if (typingSource == null || typingLoop == null) return;
+        if (typingSource.isPlaying) return;
+        typingSource.pitch = UnityEngine.Random.Range(0.93f, 1.07f);
+        typingSource.clip  = typingLoop;
+        typingSource.loop  = true;
+        typingSource.Play();
+    }
+
+    private void StopTypingAudio()
+    {
+        if (typingSource != null && typingSource.isPlaying)
+            typingSource.Stop();
+    }
+
+    // ── Panel animations ──────────────────────────────────────────────────────
 
     private void OpenPanel(Action onComplete)
     {
-        dialoguePanel.interactable = true;
+        dialoguePanel.interactable   = true;
         dialoguePanel.blocksRaycasts = true;
         _panelOpen = false;
 
+        if (_panelRect != null)
+        {
+            _panelRect.DOKill();
+            _panelRect.anchoredPosition = _panelHomePos - new Vector2(0f, panelSlideOffset);
+            _panelRect.DOAnchorPos(_panelHomePos, panelFadeInDuration).SetEase(Ease.OutBack);
+        }
+
+        dialoguePanel.DOKill();
         dialoguePanel.DOFade(1f, panelFadeInDuration)
             .SetEase(Ease.OutQuad)
             .OnComplete(() =>
@@ -273,27 +333,68 @@ public class DialogueManager : MonoBehaviour
 
     private void ClosePanel(Action onComplete)
     {
+        KillContinueIndicator();
         continueIndicator.SetActive(false);
 
-        continueIndicator.transform.DOKill();
+        if (_panelRect != null)
+        {
+            _panelRect.DOKill();
+            _panelRect.DOAnchorPos(_panelHomePos - new Vector2(0f, panelSlideOffset), panelFadeOutDuration)
+                      .SetEase(Ease.InBack);
+        }
 
+        dialoguePanel.DOKill();
         dialoguePanel.DOFade(0f, panelFadeOutDuration)
             .SetEase(Ease.InQuad)
             .OnComplete(() =>
             {
-                dialoguePanel.interactable = false;
+                dialoguePanel.interactable   = false;
                 dialoguePanel.blocksRaycasts = false;
+                if (_panelRect != null) _panelRect.anchoredPosition = _panelHomePos;
                 onComplete?.Invoke();
             });
     }
+
+    // ── Continue indicator ────────────────────────────────────────────────────
 
     private void ShowContinueIndicator()
     {
         continueIndicator.SetActive(true);
 
-        continueIndicator.transform
-            .DOScale(Vector3.one * 1.15f, 0.6f)
-            .SetLoops(-1, LoopType.Yoyo)
-            .SetEase(Ease.InOutSine);
+        if (_continueRect != null)
+        {
+            _continueRect.DOKill();
+            _continueRect.anchoredPosition = _continueHomePos;
+            _continueRect.DOAnchorPosY(_continueHomePos.y + continueBounceHeight, continueBounceSpeed)
+                         .SetLoops(-1, LoopType.Yoyo)
+                         .SetEase(Ease.InOutSine);
+        }
+
+        // Subtle opacity pulse
+        var cg = continueIndicator.GetComponent<CanvasGroup>()
+                 ?? continueIndicator.AddComponent<CanvasGroup>();
+        cg.DOKill();
+        cg.alpha = 1f;
+        cg.DOFade(0.45f, continueBounceSpeed)
+          .SetLoops(-1, LoopType.Yoyo)
+          .SetEase(Ease.InOutSine);
+    }
+
+    private void KillContinueIndicator()
+    {
+        continueIndicator.transform.DOKill();
+        if (_continueRect != null) _continueRect.DOKill();
+        var cg = continueIndicator.GetComponent<CanvasGroup>();
+        if (cg != null) { cg.DOKill(); cg.alpha = 1f; }
+        if (_continueRect != null) _continueRect.anchoredPosition = _continueHomePos;
+    }
+
+    private void FlashContinueIndicator()
+    {
+        var cg = continueIndicator.GetComponent<CanvasGroup>();
+        if (cg == null) return;
+        cg.DOKill();
+        cg.alpha = 0f;
+        cg.DOFade(1f, 0.1f);
     }
 }

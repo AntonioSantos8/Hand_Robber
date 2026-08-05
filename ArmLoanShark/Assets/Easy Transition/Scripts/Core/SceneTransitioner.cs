@@ -24,6 +24,20 @@ namespace PixeLadder.EasyTransition
         private Image transitionImageInstance;
         private bool isTransitioning = false;
         private GameObject _player;
+        private GameObject _activeSceneRoot;
+        private string _lastTargetId = "";
+
+        public string LastTargetId => _lastTargetId;
+        public GameObject ActiveSceneRoot => _activeSceneRoot;
+
+        public void SetActiveSceneRoot(GameObject root)
+        {
+            if (root == null) return;
+            if (_activeSceneRoot != null && _activeSceneRoot != root)
+                _activeSceneRoot.SetActive(false);
+            root.SetActive(true);
+            _activeSceneRoot = root;
+        }
         // Cache shader property ID for performance
         private static readonly int RectSizeID = Shader.PropertyToID("_RectSize");
 
@@ -143,6 +157,19 @@ namespace PixeLadder.EasyTransition
 
             if (_player == null)
                 _player = GameObject.FindWithTag("Player");
+
+            var targetSection = placeToTransition.GetComponent<SceneTransitionTarget>();
+            _lastTargetId = targetSection != null ? targetSection.TargetId : "";
+            var nextSceneRoot = targetSection != null ? targetSection.SceneRoot : null;
+
+            if (nextSceneRoot != null && nextSceneRoot != _activeSceneRoot)
+            {
+                if (_activeSceneRoot != null)
+                    _activeSceneRoot.SetActive(false);
+
+                nextSceneRoot.SetActive(true);
+                _activeSceneRoot = nextSceneRoot;
+            }
 
             if (_player != null)
             {

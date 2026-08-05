@@ -20,6 +20,10 @@ public class SceneChapter : ScriptableObject
     [TextArea(2, 4)]
     public string Description = "";
 
+    [Header("Dev Play")]
+    [Tooltip("TargetId do SceneTransitionTarget onde o jogador será colocado ao pular para este capítulo no DevPlay. Deixe vazio para não teleportar.")]
+    public string DevSpawnTargetId = "";
+
     [Header("Eventos")]
     [Tooltip("Sequência de eventos deste capítulo. Execute em ordem.")]
     public List<NarrativeEvent> Events = new();

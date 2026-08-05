@@ -7,6 +7,9 @@ public class SceneTransitionTarget : MonoBehaviour
     [Tooltip("ID único do ponto de destino para eventos de transição.")]
     public string TargetId;
 
+    [Tooltip("Root da 'cena' que deve ser ativada ao chegar neste ponto. Deixe vazio para não trocar.")]
+    public GameObject SceneRoot;
+
     private void Reset()
     {
         if (string.IsNullOrWhiteSpace(TargetId))

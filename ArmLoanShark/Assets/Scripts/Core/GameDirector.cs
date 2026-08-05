@@ -19,6 +19,9 @@ public class GameDirector : MonoBehaviour
     [SerializeField] private List<SceneChapter> chapters;
     [SerializeField] private bool autoStartOnAwake = true;
 
+    [Header("Dev")]
+    [SerializeField] private bool _devMode = false;
+
     // ── State ─────────────────────────────────────────────────────────────────
     public GameState CurrentState { get; private set; } = GameState.Exploring;
     public SceneChapter CurrentChapter => chapters != null && _chapterIndex < chapters.Count
@@ -28,8 +31,13 @@ public class GameDirector : MonoBehaviour
     private int _eventIndex = 0;
     private bool _isProcessing = false;
     [SerializeField] private PlayerController _player;
-    private SavePositionManager _savePositionManager;
     private EventsFunc _eventsFunc;
+
+    // ── Public accessors ──────────────────────────────────────────────────────
+    public bool DevMode => _devMode;
+    public int ChapterIndex => _chapterIndex;
+    public int EventIndex => _eventIndex;
+    public IReadOnlyList<SceneChapter> Chapters => chapters;
     // ── Events ────────────────────────────────────────────────────────────────
     /// <summary>Disparado sempre que o GameState muda.</summary>
     public event Action<GameState> OnStateChanged;
@@ -45,22 +53,13 @@ public class GameDirector : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
-        _savePositionManager = GetComponent<SavePositionManager>();
         _eventsFunc = GetComponent<EventsFunc>();
     }
 
     void Start()
     {
         if (autoStartOnAwake) StartCurrentChapter();
-    }
-    void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.U))
-            _savePositionManager.SavePosition();
-        if (Input.GetKeyDown(KeyCode.I))
-            _savePositionManager.LoadPosition();
-        if (Input.GetKeyDown(KeyCode.O))
-            _savePositionManager.DeleteSave();
+        if (_devMode) DevPlayUI.SpawnIfNeeded();
     }
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -116,6 +115,32 @@ public class GameDirector : MonoBehaviour
         int idx = chapters.FindIndex(c => c.ChapterName == chapterName);
         if (idx < 0) { Debug.LogWarning($"[GameDirector] Capítulo '{chapterName}' não encontrado."); return; }
         JumpToChapter(idx);
+    }
+
+    /// <summary>
+    /// Impede que o Start() inicie o jogo automaticamente.
+    /// Deve ser chamado em Awake() pelo sistema de save quando há save a carregar.
+    /// </summary>
+    public void SuppressAutoStart() => autoStartOnAwake = false;
+
+    /// <summary>
+    /// Restaura o estado narrativo a partir de dados de save.
+    /// Chame DEPOIS de restaurar posição e SceneRoot. Executa o evento do índice salvo.
+    /// </summary>
+    public void LoadSavedState(int chapterIndex, int eventIndex)
+    {
+        _chapterIndex = Mathf.Clamp(chapterIndex, 0, chapters.Count - 1);
+        _eventIndex   = Mathf.Max(0, eventIndex);
+        _isProcessing = false;
+
+        var chapter = CurrentChapter;
+        if (chapter == null) return;
+
+        if (!string.IsNullOrEmpty(chapter.MissionText))
+            _eventsFunc?.ChangeMissionText(chapter.MissionText);
+
+        OnChapterStarted?.Invoke(chapter);
+        ExecuteCurrentEvent();
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
