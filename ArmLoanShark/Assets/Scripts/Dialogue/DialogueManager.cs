@@ -68,6 +68,7 @@ public class DialogueManager : MonoBehaviour
     private CanvasGroup   _speakerGroup;
     private RectTransform _continueRect;
     private Vector2       _continueHomePos;
+    private CanvasGroup   _continueCanvasGroup;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
     void Awake()
@@ -93,6 +94,10 @@ public class DialogueManager : MonoBehaviour
 
         _continueRect    = continueIndicator.GetComponent<RectTransform>();
         _continueHomePos = _continueRect != null ? _continueRect.anchoredPosition : Vector2.zero;
+
+        _continueCanvasGroup = continueIndicator.GetComponent<CanvasGroup>();
+        if (_continueCanvasGroup == null)
+            _continueCanvasGroup = continueIndicator.AddComponent<CanvasGroup>();
     }
 
     void Update()
@@ -371,30 +376,26 @@ public class DialogueManager : MonoBehaviour
         }
 
         // Subtle opacity pulse
-        var cg = continueIndicator.GetComponent<CanvasGroup>()
-                 ?? continueIndicator.AddComponent<CanvasGroup>();
-        cg.DOKill();
-        cg.alpha = 1f;
-        cg.DOFade(0.45f, continueBounceSpeed)
-          .SetLoops(-1, LoopType.Yoyo)
-          .SetEase(Ease.InOutSine);
+        _continueCanvasGroup.DOKill();
+        _continueCanvasGroup.alpha = 1f;
+        _continueCanvasGroup.DOFade(0.45f, continueBounceSpeed)
+                            .SetLoops(-1, LoopType.Yoyo)
+                            .SetEase(Ease.InOutSine);
     }
 
     private void KillContinueIndicator()
     {
         continueIndicator.transform.DOKill();
         if (_continueRect != null) _continueRect.DOKill();
-        var cg = continueIndicator.GetComponent<CanvasGroup>();
-        if (cg != null) { cg.DOKill(); cg.alpha = 1f; }
+        if (_continueCanvasGroup != null) { _continueCanvasGroup.DOKill(); _continueCanvasGroup.alpha = 1f; }
         if (_continueRect != null) _continueRect.anchoredPosition = _continueHomePos;
     }
 
     private void FlashContinueIndicator()
     {
-        var cg = continueIndicator.GetComponent<CanvasGroup>();
-        if (cg == null) return;
-        cg.DOKill();
-        cg.alpha = 0f;
-        cg.DOFade(1f, 0.1f);
+        if (_continueCanvasGroup == null) return;
+        _continueCanvasGroup.DOKill();
+        _continueCanvasGroup.alpha = 0f;
+        _continueCanvasGroup.DOFade(1f, 0.1f);
     }
 }

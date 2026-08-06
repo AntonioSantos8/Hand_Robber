@@ -21,7 +21,7 @@ public class SceneTransitionTarget : MonoBehaviour
         if (string.IsNullOrWhiteSpace(id))
             return null;
 
-        foreach (var target in FindObjectsByType<SceneTransitionTarget>(FindObjectsSortMode.None))
+        foreach (var target in FindObjectsByType<SceneTransitionTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (string.Equals(target.TargetId, id, StringComparison.OrdinalIgnoreCase))
                 return target.transform;

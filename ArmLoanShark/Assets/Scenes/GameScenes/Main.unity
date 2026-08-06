@@ -3061,7 +3061,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4399838627336324212, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
   m_PrefabInstance: {fileID: 6966837393617838057}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 464852426}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 598f68657c6559745a43b67563d441b3, type: 3}
@@ -3945,6 +3945,11 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
+--- !u!1 &464852426 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3155140869405316492, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
+  m_PrefabInstance: {fileID: 6966837393617838057}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &472617584 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5385499941988580312, guid: 5637c2b3ef5318146b42dc0e8ce86e7c, type: 3}
@@ -7724,12 +7729,27 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4050158085947554605, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
   m_PrefabInstance: {fileID: 6966837393617838057}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 464852426}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41d74cd603fca694b856fad03a4aef54, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameDirector
+--- !u!114 &866274906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 464852426}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5adf005385b44bb4c8c1d21ed91448be, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
+  toggleKey: 27
+  fadeDuration: 0.22
+  overlayAlpha: 0.72
 --- !u!1 &866402029 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 45f3ce7fb61fbbf419e89d4db7782c1c, type: 3}
@@ -42217,7 +42237,10 @@ PrefabInstance:
     - {fileID: 6299161641783593026, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3155140869405316492, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 866274906}
   m_SourcePrefab: {fileID: 100100000, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
 --- !u!65 &6973400238146643083
 BoxCollider:

@@ -21,5 +21,4 @@ MonoBehaviour:
   Events:
   - {fileID: 11400000, guid: 0fff8d4af03cbca43a1359d0b38348cf, type: 2}
   - {fileID: 11400000, guid: 38b50e599a2c426439bef709fd91db35, type: 2}
-  - {fileID: 11400000, guid: c4d2e1f8a9b375640218c3d5e6f7a8b9, type: 2}
   - {fileID: 11400000, guid: e9055e2458b03784a947eb0f0ad04984, type: 2}
