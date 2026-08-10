@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Event_Dialogue 1
   m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
   EventLabel: DialogoPorta
-  AutoAdvance: 0
+  AutoAdvance: 1
   Dialogue: {fileID: 11400000, guid: 5a70a5488cf45f142a4707b1035d87e1, type: 2}
   OnTrigger:
     m_PersistentCalls:

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d75185c37b8326749bd3389ed6cab7e4, type: 3}
+  m_Name: Event_ChangeScene
+  m_EditorClassIdentifier: Assembly-CSharp::ChangeSceneEvent
+  EventLabel: Cemetary
+  AutoAdvance: 1
+  destinationId: 3
+  sceneTag: Cemetary
+  fadeEffect: {fileID: 11400000, guid: fb084ff38d5802d419c952b62cb357d8, type: 2}
+  newDuration: 3
+  OnSceneChanged:
+    m_PersistentCalls:
+      m_Calls: []

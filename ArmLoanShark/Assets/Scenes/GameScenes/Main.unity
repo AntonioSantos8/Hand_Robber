@@ -5599,6 +5599,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 456451627}
+        m_TargetAssemblyTypeName: UnityEngine.BoxCollider, UnityEngine
+        m_MethodName: set_enabled
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
 --- !u!1 &633738148
 GameObject:
   m_ObjectHideFlags: 0
@@ -6384,7 +6396,7 @@ Transform:
   m_GameObject: {fileID: 704663360}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 35.13, y: 2.19, z: 11.2}
+  m_LocalPosition: {x: 35.13, y: 5.32, z: 11.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15095,11 +15107,11 @@ Transform:
   m_GameObject: {fileID: 1607472727}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -7.67331, y: 0, z: 0.31106186}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 141.7}
+  m_LocalScale: {x: 0.23101, y: 0.23101, z: 0.23101}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2051125654}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!154 &1607472729
 TerrainCollider:
@@ -19081,7 +19093,7 @@ GameObject:
   - component: {fileID: 2047202440}
   - component: {fileID: 2047202442}
   - component: {fileID: 2047202441}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Terrain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19097,11 +19109,11 @@ Transform:
   m_GameObject: {fileID: 2047202439}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -7.67331, y: 0, z: 0.31106186}
+  m_LocalPosition: {x: 0, y: 0, z: 44.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2051125654}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!154 &2047202441
 TerrainCollider:
@@ -19178,7 +19190,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &2051125654
 Transform:
   m_ObjectHideFlags: 0
@@ -19188,16 +19200,14 @@ Transform:
   m_GameObject: {fileID: 2051125653}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -26.21, y: -1.05, z: -13.8}
+  m_LocalScale: {x: 1.7425, y: 1.7425, z: 1.7425}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 505289033}
   - {fileID: 487732726}
   - {fileID: 532012359}
   - {fileID: 371854482}
-  - {fileID: 2047202440}
-  - {fileID: 1607472728}
   - {fileID: 1377684718}
   - {fileID: 420278619}
   - {fileID: 421560312}
@@ -49156,3 +49166,5 @@ SceneRoots:
   - {fileID: 2345691054076759685}
   - {fileID: 2555129211272515954}
   - {fileID: 358599639}
+  - {fileID: 2047202440}
+  - {fileID: 1607472728}
