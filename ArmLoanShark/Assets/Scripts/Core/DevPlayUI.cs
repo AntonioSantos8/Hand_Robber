@@ -182,10 +182,8 @@ public class DevPlayUI : MonoBehaviour
         if (index < 0 || index >= chapters.Count) return;
         var chapter = chapters[index];
 
-        // Set narrative state and start executing the chapter's first event.
         GameDirector.Instance.JumpToChapter(index);
 
-        // Teleport player to the chapter's configured dev spawn.
         if (!string.IsNullOrEmpty(chapter.DevSpawnTargetId))
         {
             var targetTransform = SceneTransitionTarget.FindById(chapter.DevSpawnTargetId);
