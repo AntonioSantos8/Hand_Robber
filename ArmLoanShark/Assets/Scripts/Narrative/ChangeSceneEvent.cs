@@ -50,8 +50,11 @@ public class ChangeSceneEvent : NarrativeEvent
         if (fadeEffect != null)
         {
             fadeEffect.duration = newDuration;
-            SceneTransitioner.Instance.LoadScene(targetTransform, fadeEffect, () => Finish(onComplete));
-            OnSceneChanged?.Invoke();
+            SceneTransitioner.Instance.LoadScene(targetTransform, fadeEffect, () =>
+            {
+                OnSceneChanged?.Invoke();
+                Finish(onComplete);
+            });
         }
         else
         {

@@ -27,7 +27,6 @@ public class PcBrowserUI : MonoBehaviour
 
     [Header("Cemetery Found")]
     [SerializeField] private UnityEvent _onCemeteryFound;
-
     private BrowserPage _current;
     private bool _cemeteryFound;
     private bool _transitioning;

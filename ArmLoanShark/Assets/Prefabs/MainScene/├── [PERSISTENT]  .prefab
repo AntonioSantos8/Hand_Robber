@@ -135,6 +135,10 @@ MonoBehaviour:
   glitchChance: 0.3
   panelFadeInDuration: 0.3
   panelFadeOutDuration: 0.15
+  panelSlideOffset: 24
+  lineCrossfadeDuration: 0.08
+  continueBounceHeight: 7
+  continueBounceSpeed: 0.42
   advanceKey: 323
   skipKey: 32
 --- !u!1001 &1309572186856171917
@@ -146,6 +150,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 2438484691603369900}
     m_Modifications:
     - target: {fileID: 3033602768269955744, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: _devMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3033602768269955744, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
       propertyPath: chapters.Array.size
       value: 3
       objectReference: {fileID: 0}
@@ -153,6 +161,10 @@ PrefabInstance:
       propertyPath: 'chapters.Array.data[2]'
       value: 
       objectReference: {fileID: 11400000, guid: d26ef70c20e520d4da6e7bf7d1cc3215, type: 2}
+    - target: {fileID: 3396792863393558009, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      propertyPath: scenesModels.Array.size
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
       propertyPath: m_Name
       value: GameDirector
@@ -211,14 +223,17 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6299161641783593026}
+      addedObject: {fileID: 6866563245686622103}
+    - targetCorrespondingSourceObject: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5359638552527147863}
   m_SourcePrefab: {fileID: 100100000, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
 --- !u!1 &3155140869405316492 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4171959502913125377, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
   m_PrefabInstance: {fileID: 1309572186856171917}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &6299161641783593026
+--- !u!114 &6866563245686622103
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -227,13 +242,28 @@ MonoBehaviour:
   m_GameObject: {fileID: 3155140869405316492}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de897230fb947d845adc558454e7edee, type: 3}
+  m_Script: {fileID: 11500000, guid: 5adf005385b44bb4c8c1d21ed91448be, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BlinkText
-  textMesh: {fileID: 0}
-  blinkSpeed: 2
-  minAlpha: 0
-  maxAlpha: 1
+  m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
+  toggleKey: 27
+  fadeDuration: 0.22
+  overlayAlpha: 0.72
+--- !u!114 &5359638552527147863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3155140869405316492}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 647c7b9b1f307724788a76ac904957f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DesactiveScenes
+  scenesModels:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!4 &7606816437711325166 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8916106676833742435, guid: 382d0909d2b9c66408ea3209178608a7, type: 3}
