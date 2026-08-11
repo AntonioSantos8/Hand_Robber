@@ -20,13 +20,13 @@ RenderSettings:
   m_FogDensity: 0.073
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.5352721, g: 0.5352721, b: 0.5352721, a: 1}
+  m_AmbientSkyColor: {r: 0.3679245, g: 0.3679245, b: 0.3679245, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 0.88
   m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 1, g: 1, b: 1, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: b4c5628e7a22afe449a836da183f0f35, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -3094,7 +3094,7 @@ Transform:
   m_GameObject: {fileID: 334015224}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 68.026794, y: 0.60258245, z: 8.098172}
+  m_LocalPosition: {x: 68.026794, y: 1.2700002, z: 8.098172}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3564,7 +3564,7 @@ Transform:
   m_GameObject: {fileID: 372142371}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -46.75082, y: 0.60258245, z: -49.290634}
+  m_LocalPosition: {x: -46.75082, y: 1.2700002, z: -49.290634}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3687,7 +3687,7 @@ Transform:
   m_GameObject: {fileID: 404166293}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 68.026794, y: 0.60258245, z: -49.290634}
+  m_LocalPosition: {x: 68.026794, y: 1.2700002, z: -49.290634}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7779,7 +7779,7 @@ Transform:
   m_GameObject: {fileID: 862691774}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -46.75082, y: 0.60258245, z: 8.09817}
+  m_LocalPosition: {x: -46.75082, y: 1.2700002, z: 8.09817}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8812,7 +8812,7 @@ Transform:
   m_GameObject: {fileID: 946126075}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10.637985, y: 0.60258245, z: 65.48698}
+  m_LocalPosition: {x: 10.637985, y: 1.2700012, z: 65.48698}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15035,7 +15035,7 @@ Transform:
   m_GameObject: {fileID: 1561422142}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -46.75082, y: 0.60258245, z: 65.48697}
+  m_LocalPosition: {x: -46.75082, y: 1.2700002, z: 65.48697}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17201,7 +17201,7 @@ Transform:
   m_GameObject: {fileID: 1709534373}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10.637985, y: 0.60258245, z: -49.290634}
+  m_LocalPosition: {x: 10.637985, y: 1.2700002, z: -49.290634}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19093,7 +19093,7 @@ Transform:
   m_GameObject: {fileID: 1990883023}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 68.026794, y: 0.60258245, z: 65.48698}
+  m_LocalPosition: {x: 68.026794, y: 1.2700002, z: 65.48698}
   m_LocalScale: {x: 0.57388806, y: 0.57388806, z: 0.57388806}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19740,7 +19740,7 @@ Transform:
   m_GameObject: {fileID: 2047202439}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10.637985, y: 0.60258245, z: 8.09817}
+  m_LocalPosition: {x: 10.637985, y: 1.27, z: 8.09817}
   m_LocalScale: {x: 0.62967, y: 0.62967, z: 0.62967}
   m_ConstrainProportionsScale: 0
   m_Children: []
