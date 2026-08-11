@@ -43,7 +43,7 @@ public class PcController : MonoBehaviour, IInteractable
 
     private void Update()
     {
-        if (CurrentState == PcState.InSession && Input.GetKeyDown(KeyCode.Escape))
+        if (CurrentState == PcState.InSession && Input.GetKeyDown(KeyCode.Space))
             ExitSession();
     }
 

@@ -30,7 +30,7 @@ MonoBehaviour:
       m_PersistentCalls:
         m_Calls: []
   - SpeakerName: Me
-    Text: '*Press ESC to exit PC*'
+    Text: '*Press SPACE to exit PC*'
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

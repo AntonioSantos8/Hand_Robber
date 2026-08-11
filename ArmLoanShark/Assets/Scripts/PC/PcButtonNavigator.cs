@@ -53,8 +53,8 @@ public class PcButtonNavigator : MonoBehaviour
         if (_pc == null || _pc.CurrentState != PcController.PcState.InSession) return;
         if (_buttons.Count == 0) return;
 
-        if (Input.GetKeyDown(KeyCode.UpArrow))        Move(-1);
-        else if (Input.GetKeyDown(KeyCode.DownArrow)) Move(1);
+        if (Input.GetKeyDown(KeyCode.LeftArrow))        Move(-1);
+        else if (Input.GetKeyDown(KeyCode.RightArrow)) Move(1);
         else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             Confirm();
     }
