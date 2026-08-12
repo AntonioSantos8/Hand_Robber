@@ -91,7 +91,6 @@ public class SavePositionManager : MonoBehaviour
         try
         {
             File.WriteAllText(SaveFilePath, JsonUtility.ToJson(data, true));
-            Debug.Log($"[Save] Jogo salvo — cap.{data.chapterIndex} evt.{data.eventIndex} @ {data.savedAt}");
             StartCoroutine(FeedbackRoutine("Salvando...", "Jogo salvo!"));
         }
         catch (Exception ex)
