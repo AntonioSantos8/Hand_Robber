@@ -195,21 +195,19 @@ public class CemetaryHunt : MonoBehaviour
             case BullyStates.Idle: StartIdle(); break;
         }
     }
+    [ContextMenu("Pegou Player")]
     public void PegouPlayerAct()
     {
         StartCoroutine(PegouPlayer());
     }
     IEnumerator PegouPlayer()
     {
-        yield return new WaitForSeconds(0.1f);
         print("PEGOU PLAYER");
-        /*
         camToActive.SetActive(true);
         yield return new WaitForSeconds(0.1f);
         jumpscare.Play();
-        yield return new WaitForSeconds(3);
-        resetSceneEvent.Execute(() => { });
-        */
+        yield return new WaitForSeconds(2.5f);
+        camToActive.SetActive(false);
     }
     private void StartWalk()
     {

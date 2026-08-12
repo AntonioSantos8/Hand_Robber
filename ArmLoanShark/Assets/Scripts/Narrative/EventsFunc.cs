@@ -15,6 +15,10 @@ public class EventsFunc : MonoBehaviour
         }
         print("Desactivating scenes");
     }
+    public void EventSceneChange(ChangeSceneEvent changeSceneEvent)
+    {
+        changeSceneEvent.Execute(() => { });
+    }
     void OnEnable() => changeSceneEvent.OnSceneChanged.AddListener(DesactiveScene);
     private void Start()
     {
