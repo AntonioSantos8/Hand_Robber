@@ -141,36 +141,6 @@ public class SavePositionManager : MonoBehaviour
         Time.timeScale = 1f;
         DeleteSave();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-
-        GameDirector.Instance?.SetState(GameState.Exploring);
-        GameDirector.Instance?.JumpToChapter(0);
-
-        FindAnyObjectByType<ClickToStart>()?.ResetForReplay();
-        FindAnyObjectByType<TextBlinker>()?.StartBlinking();
-
-        var chapter = GameDirector.Instance?.CurrentChapter;
-        if (chapter == null || string.IsNullOrEmpty(chapter.DevSpawnTargetId)) return;
-
-        var targetTransform = SceneTransitionTarget.FindById(chapter.DevSpawnTargetId);
-        if (targetTransform == null)
-        {
-            Debug.LogWarning($"[Save] DevSpawnTargetId '{chapter.DevSpawnTargetId}' não encontrado na cena.");
-            return;
-        }
-
-        var st = targetTransform.GetComponent<SceneTransitionTarget>();
-        if (st?.SceneRoot != null)
-        {
-            foreach (var other in FindObjectsByType<SceneTransitionTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (other.SceneRoot != null && other.SceneRoot != st.SceneRoot)
-                    other.SceneRoot.SetActive(false);
-            }
-
-            SceneTransitioner.Instance?.SetActiveSceneRoot(st.SceneRoot);
-        }
-
-        SceneTransitioner.Instance?.TeleportPlayer(targetTransform);
     }
 
     public void SavePosition() => SaveGame();

@@ -59,6 +59,14 @@ public class GameDirector : MonoBehaviour
         OnStateChanged?.Invoke(newState);
     }
 
+    // Sem parâmetro para poder ser arrastado em qualquer UnityEvent (On Left Click, Response, OnTrigger, etc.)
+    public void SetStateExploring() => SetState(GameState.Exploring);
+    public void SetStateDialogue()  => SetState(GameState.Dialogue);
+    public void SetStateCutscene()  => SetState(GameState.Cutscene);
+    public void SetStateInventory() => SetState(GameState.Inventory);
+    public void SetStatePaused()    => SetState(GameState.Paused);
+    public void SetStateGameOver()  => SetState(GameState.GameOver);
+
     public void AdvanceEvent()
     {
         if (_isProcessing) return;

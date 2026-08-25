@@ -18,6 +18,7 @@ MonoBehaviour:
   Description: 
   DevSpawnTargetId: 2
   Events:
+  - {fileID: 11400000, guid: 46e839b429c131945bee1d82394510e0, type: 2}
   - {fileID: 11400000, guid: f5128a0208f27ea43bcb47f6bdcf470f, type: 2}
   - {fileID: 11400000, guid: 066b9f39c839ccf43b3fdfe71f74f467, type: 2}
   - {fileID: 11400000, guid: d7ca6e2af7201194493b865228c34bb3, type: 2}

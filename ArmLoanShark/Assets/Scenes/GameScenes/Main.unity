@@ -22744,6 +22744,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 711080486}
+  - component: {fileID: 711080487}
   m_Layer: 0
   m_Name: Cutscenes
   m_TagString: Untagged
@@ -22768,6 +22769,37 @@ Transform:
   - {fileID: 1434074293}
   m_Father: {fileID: 874003025}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &711080487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 711080485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9360689aed59a12479fcd7939871c330, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GenericNarrativeEventListener
+  narrativeEvent: {fileID: 11400000, guid: 46e839b429c131945bee1d82394510e0, type: 2}
+  useDelay: 0
+  delay: 1
+  unscaledTime: 0
+  response:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2051509397}
+        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+        m_MethodName: SetActive
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
 --- !u!1 &713307296
 GameObject:
   m_ObjectHideFlags: 0
@@ -43776,6 +43808,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CutsceneTarget
   TargetId: 1
+  onFinished:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 866274900}
+        m_TargetAssemblyTypeName: GameDirector, Assembly-CSharp
+        m_MethodName: SetStateExploring
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1001 &1434110659
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -59212,6 +59259,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 866274900}
+        m_TargetAssemblyTypeName: GameDirector, Assembly-CSharp
+        m_MethodName: SetStateCutscene
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &2000479452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -59225,6 +59284,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CutsceneTarget
   TargetId: 0
+  onFinished:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &2000479453
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -59238,7 +59300,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClickToStart
   blackScreen: {fileID: 2051509399}
-  fadeOutDuration: 1
+  fadeOutDuration: 3
   triggerOnce: 1
   eventToExecute: {fileID: 11400000, guid: f5128a0208f27ea43bcb47f6bdcf470f, type: 2}
   onLeftClick:
@@ -59247,6 +59309,30 @@ MonoBehaviour:
       - m_Target: {fileID: 1656593822}
         m_TargetAssemblyTypeName: TextBlinker, Assembly-CSharp
         m_MethodName: StopBlinking
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 866274900}
+        m_TargetAssemblyTypeName: GameDirector, Assembly-CSharp
+        m_MethodName: AdvanceEvent
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 2000479453}
+        m_TargetAssemblyTypeName: ClickToStart, Assembly-CSharp
+        m_MethodName: FadeOut
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -59274,19 +59360,7 @@ MonoBehaviour:
   unscaledTime: 0
   response:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 2000479453}
-        m_TargetAssemblyTypeName: ClickToStart, Assembly-CSharp
-        m_MethodName: FadeOut
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &2001088019
 GameObject:
   m_ObjectHideFlags: 0
@@ -61088,7 +61162,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2051509398
 RectTransform:
   m_ObjectHideFlags: 0
@@ -86169,7 +86243,7 @@ PrefabInstance:
     - target: {fileID: 5966739005687330391, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
       propertyPath: initialSpawn
       value: 
-      objectReference: {fileID: 4767262048034309067}
+      objectReference: {fileID: 7448445333498764322}
     - target: {fileID: 5966739005687330391, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
       propertyPath: playerTransform
       value: 
