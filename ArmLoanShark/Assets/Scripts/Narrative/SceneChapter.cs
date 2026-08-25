@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Representa um capítulo/cena da narrativa.
-/// Crie via: Assets > Create > Narrative > Chapter
-/// </summary>
 [CreateAssetMenu(fileName = "Chapter_00", menuName = "Narrative/Chapter")]
 public class SceneChapter : ScriptableObject
 {

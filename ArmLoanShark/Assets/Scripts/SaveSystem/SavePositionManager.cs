@@ -19,20 +19,17 @@ public class GameSaveData
     public string savedAt;
 }
 
-// Legacy alias kept so old JsonUtility files are still readable.
 [Serializable]
 public class PositionSaveData { public float x, y, z; }
 
 public class SavePositionManager : MonoBehaviour
 {
-    // Set to true before a ChangeSceneEvent so Start() won't override the spawn point.
     public static bool SkipPositionLoad = false;
 
     [Header("References")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private TMP_Text saveTxt;
-    [SerializeField] private AnimatedTextReveal _animatedTextReveal; // kept for inspector compat
-    [SerializeField] private Transform initialSpawn;
+    [SerializeField] private AnimatedTextReveal _animatedTextReveal;    [SerializeField] private Transform initialSpawn;
 
     [Header("Auto-Save")]
     [SerializeField] private float autoSaveInterval = 60f;
@@ -43,7 +40,6 @@ public class SavePositionManager : MonoBehaviour
 
     void Awake()
     {
-        // Suppress GameDirector auto-start so we control the startup sequence.
         if (HasSave())
             GetComponent<GameDirector>()?.SuppressAutoStart();
     }
@@ -70,7 +66,6 @@ public class SavePositionManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.O)) { DeleteSave(); ShowFeedback("Save deletado.", 2f); }
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
 
     public void SaveGame()
     {
@@ -108,7 +103,6 @@ public class SavePositionManager : MonoBehaviour
             string json = File.ReadAllText(SaveFilePath);
             GameSaveData data = JsonUtility.FromJson<GameSaveData>(json);
 
-            // 1. Restore scene root
             if (!string.IsNullOrEmpty(data.lastTargetId))
             {
                 var targetTransform = SceneTransitionTarget.FindById(data.lastTargetId);
@@ -120,11 +114,9 @@ public class SavePositionManager : MonoBehaviour
                 }
             }
 
-            // 2. Restore player position
             SetPlayerPosition(new Vector3(data.posX, data.posY, data.posZ),
                               Quaternion.Euler(0f, data.rotY, 0f));
 
-            // 3. Restore narrative state and resume
             GameDirector.Instance?.LoadSavedState(data.chapterIndex, data.eventIndex);
 
             Debug.Log($"[Save] Jogo carregado — cap.{data.chapterIndex} evt.{data.eventIndex}");
@@ -144,14 +136,43 @@ public class SavePositionManager : MonoBehaviour
 
     public bool HasSave() => File.Exists(SaveFilePath);
 
-    /// <summary>Deleta o save e reinicia a cena atual do zero.</summary>
     public void ResetGame()
     {
+        Time.timeScale = 1f;
         DeleteSave();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        GameDirector.Instance?.SetState(GameState.Exploring);
+        GameDirector.Instance?.JumpToChapter(0);
+
+        FindAnyObjectByType<ClickToStart>()?.ResetForReplay();
+        FindAnyObjectByType<TextBlinker>()?.StartBlinking();
+
+        var chapter = GameDirector.Instance?.CurrentChapter;
+        if (chapter == null || string.IsNullOrEmpty(chapter.DevSpawnTargetId)) return;
+
+        var targetTransform = SceneTransitionTarget.FindById(chapter.DevSpawnTargetId);
+        if (targetTransform == null)
+        {
+            Debug.LogWarning($"[Save] DevSpawnTargetId '{chapter.DevSpawnTargetId}' não encontrado na cena.");
+            return;
+        }
+
+        var st = targetTransform.GetComponent<SceneTransitionTarget>();
+        if (st?.SceneRoot != null)
+        {
+            foreach (var other in FindObjectsByType<SceneTransitionTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (other.SceneRoot != null && other.SceneRoot != st.SceneRoot)
+                    other.SceneRoot.SetActive(false);
+            }
+
+            SceneTransitioner.Instance?.SetActiveSceneRoot(st.SceneRoot);
+        }
+
+        SceneTransitioner.Instance?.TeleportPlayer(targetTransform);
     }
 
-    // Legacy aliases so any external callers still compile.
     public void SavePosition() => SaveGame();
     public void LoadPosition() => LoadGame();
 

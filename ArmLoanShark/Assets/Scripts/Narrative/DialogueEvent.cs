@@ -7,6 +7,7 @@ public class DialogueEvent : NarrativeEvent
 {
     public DialogueSO Dialogue;
     [SerializeField] private UnityEvent OnTrigger;
+    public UnityEvent OnDialogueEnd;
     public override void Execute(Action onComplete)
     {
         if (Dialogue == null) { Finish(onComplete); return; }
@@ -16,6 +17,7 @@ public class DialogueEvent : NarrativeEvent
         DialogueManager.Instance.StartDialogue(Dialogue, () =>
         {
             GameDirector.Instance.SetState(GameState.Exploring);
+            OnDialogueEnd?.Invoke();
             Finish(onComplete);
         });
     }

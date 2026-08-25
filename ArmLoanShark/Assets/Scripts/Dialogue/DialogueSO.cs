@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Dados de um diálogo completo.
-/// Crie via: Assets > Create > Narrative > Dialogue
-/// </summary>
 [CreateAssetMenu(fileName = "Dialogue_", menuName = "Narrative/Dialogue")]
 public class DialogueSO : ScriptableObject
 {

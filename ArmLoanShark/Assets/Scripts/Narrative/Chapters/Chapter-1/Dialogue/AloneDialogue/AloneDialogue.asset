@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AloneDialogue
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSO
   RequireInputToAdvance: 1
-  TypingSpeedOverride: 0
+  TypingSpeedOverride: 30
   Lines:
   - SpeakerName: David
     Text: Ugh, i can't sleep...

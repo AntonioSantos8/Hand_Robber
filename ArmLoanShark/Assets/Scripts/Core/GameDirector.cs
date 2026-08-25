@@ -5,16 +5,10 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Singleton que orquestra toda a narrativa.
-/// Controla o estado do jogo, capítulos e sequência de eventos.
-/// </summary>
 public class GameDirector : MonoBehaviour
 {
-    // ── Singleton ────────────────────────────────────────────────────────────
     public static GameDirector Instance { get; private set; }
 
-    // ── Inspector ─────────────────────────────────────────────────────────────
     [Header("Narrative")]
     [SerializeField] private List<SceneChapter> chapters;
     [SerializeField] private bool autoStartOnAwake = true;
@@ -22,7 +16,6 @@ public class GameDirector : MonoBehaviour
     [Header("Dev")]
     [SerializeField] private bool _devMode = false;
 
-    // ── State ─────────────────────────────────────────────────────────────────
     public GameState CurrentState { get; private set; } = GameState.Exploring;
     public SceneChapter CurrentChapter => chapters != null && _chapterIndex < chapters.Count
         ? chapters[_chapterIndex] : null;
@@ -33,22 +26,17 @@ public class GameDirector : MonoBehaviour
     [SerializeField] private PlayerController _player;
     private EventsFunc _eventsFunc;
 
-    // ── Public accessors ──────────────────────────────────────────────────────
     public bool DevMode => _devMode;
     public int ChapterIndex => _chapterIndex;
     public int EventIndex => _eventIndex;
     public IReadOnlyList<SceneChapter> Chapters => chapters;
-    // ── Events ────────────────────────────────────────────────────────────────
-    /// <summary>Disparado sempre que o GameState muda.</summary>
+
     public event Action<GameState> OnStateChanged;
 
-    /// <summary>Disparado quando um novo capítulo começa.</summary>
     public event Action<SceneChapter> OnChapterStarted;
 
-    /// <summary>Disparado quando todos os capítulos terminam.</summary>
     public event Action OnNarrativeCompleted;
 
-    // ── Unity lifecycle ───────────────────────────────────────────────────────
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -61,12 +49,7 @@ public class GameDirector : MonoBehaviour
         if (autoStartOnAwake) StartCurrentChapter();
         if (_devMode) DevPlayUI.SpawnIfNeeded();
     }
-    // ── Public API ────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Muda o estado do jogo e notifica todos os ouvintes.
-    /// Controla automaticamente o player (movimento/look/cursor).
-    /// </summary>
     public void SetState(GameState newState)
     {
         if (CurrentState == newState) return;
@@ -76,10 +59,6 @@ public class GameDirector : MonoBehaviour
         OnStateChanged?.Invoke(newState);
     }
 
-    /// <summary>
-    /// Avança para o próximo evento do capítulo atual.
-    /// Chamado por DialogueManager, Interactable, CutscenePlayer, etc.
-    /// </summary>
     public void AdvanceEvent()
     {
         if (_isProcessing) return;
@@ -96,7 +75,6 @@ public class GameDirector : MonoBehaviour
         ExecuteCurrentEvent();
     }
 
-    /// <summary>Pula para um capítulo específico pelo índice.</summary>
     public void JumpToChapter(int index)
     {
         if (index < 0 || index >= chapters.Count)
@@ -109,7 +87,6 @@ public class GameDirector : MonoBehaviour
         StartCurrentChapter();
     }
 
-    /// <summary>Pula para um capítulo pelo nome.</summary>
     public void JumpToChapter(string chapterName)
     {
         int idx = chapters.FindIndex(c => c.ChapterName == chapterName);
@@ -117,16 +94,14 @@ public class GameDirector : MonoBehaviour
         JumpToChapter(idx);
     }
 
-    /// <summary>
-    /// Impede que o Start() inicie o jogo automaticamente.
-    /// Deve ser chamado em Awake() pelo sistema de save quando há save a carregar.
-    /// </summary>
     public void SuppressAutoStart() => autoStartOnAwake = false;
 
-    /// <summary>
-    /// Restaura o estado narrativo a partir de dados de save.
-    /// Chame DEPOIS de restaurar posição e SceneRoot. Executa o evento do índice salvo.
-    /// </summary>
+    public void StartGame()
+    {
+        if (_isProcessing) return;
+        StartCurrentChapter();
+    }
+
     public void LoadSavedState(int chapterIndex, int eventIndex)
     {
         _chapterIndex = Mathf.Clamp(chapterIndex, 0, chapters.Count - 1);
@@ -142,8 +117,6 @@ public class GameDirector : MonoBehaviour
         OnChapterStarted?.Invoke(chapter);
         ExecuteCurrentEvent();
     }
-
-    // ── Private ───────────────────────────────────────────────────────────────
 
     private void StartCurrentChapter()
     {

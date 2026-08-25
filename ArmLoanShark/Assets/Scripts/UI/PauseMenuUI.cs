@@ -3,10 +3,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Menu de pause com fade suave. Coloque em qualquer GameObject na cena.
-/// Abre/fecha com Escape. Constrói o UI em runtime automaticamente.
-/// </summary>
 public class PauseMenuUI : MonoBehaviour
 {
     public static PauseMenuUI Instance { get; private set; }

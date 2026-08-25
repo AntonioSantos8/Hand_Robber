@@ -5,17 +5,10 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// Gerencia a exibição de diálogos com typewriter estilo PSX.
-/// Responsabilidade: exibir e controlar o fluxo de linhas de diálogo.
-/// GameState é responsabilidade de quem chama StartDialogue (DialogueEvent etc.).
-/// </summary>
 public class DialogueManager : MonoBehaviour
 {
-    // ── Singleton ─────────────────────────────────────────────────────────────
     public static DialogueManager Instance { get; private set; }
 
-    // ── Inspector ─────────────────────────────────────────────────────────────
     [Header("UI References")]
     [SerializeField] private CanvasGroup        dialoguePanel;
     [SerializeField] private TextMeshProUGUI    speakerNameText;
@@ -49,7 +42,6 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private KeyCode advanceKey = KeyCode.Mouse0;
     [SerializeField] private KeyCode skipKey    = KeyCode.Space;
 
-    // ── State ─────────────────────────────────────────────────────────────────
     public bool IsActive { get; private set; }
 
     private DialogueSO _currentDialogue;
@@ -61,7 +53,6 @@ public class DialogueManager : MonoBehaviour
     private Coroutine  _lineCoroutine;
     private bool       _panelOpen;
 
-    // ── Cached components ─────────────────────────────────────────────────────
     private RectTransform _panelRect;
     private Vector2       _panelHomePos;
     private CanvasGroup   _textGroup;
@@ -70,7 +61,6 @@ public class DialogueManager : MonoBehaviour
     private Vector2       _continueHomePos;
     private CanvasGroup   _continueCanvasGroup;
 
-    // ── Unity lifecycle ───────────────────────────────────────────────────────
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -84,11 +74,9 @@ public class DialogueManager : MonoBehaviour
         _panelRect   = dialoguePanel.GetComponent<RectTransform>();
         _panelHomePos = _panelRect != null ? _panelRect.anchoredPosition : Vector2.zero;
 
-        // Add CanvasGroup to dialogue text for per-line crossfade
         _textGroup = dialogueText.GetComponent<CanvasGroup>()
                      ?? dialogueText.gameObject.AddComponent<CanvasGroup>();
 
-        // Add CanvasGroup to speaker name for reveal animation
         _speakerGroup = speakerNameText.GetComponent<CanvasGroup>()
                         ?? speakerNameText.gameObject.AddComponent<CanvasGroup>();
 
@@ -107,8 +95,6 @@ public class DialogueManager : MonoBehaviour
             HandleInput();
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
-
     public void StartDialogue(DialogueSO dialogue, Action onComplete = null)
     {
         if (dialogue == null || dialogue.Lines.Count == 0) { onComplete?.Invoke(); return; }
@@ -124,8 +110,6 @@ public class DialogueManager : MonoBehaviour
 
         OpenPanel(() => ShowLine(0));
     }
-
-    // ── Flow ──────────────────────────────────────────────────────────────────
 
     private void HandleInput()
     {
@@ -160,20 +144,16 @@ public class DialogueManager : MonoBehaviour
     {
         var line = _currentDialogue.Lines[index];
 
-        // Kill any running continue animation
         KillContinueIndicator();
         continueIndicator.SetActive(false);
 
-        // Cross-fade: briefly dim text before new line
         if (index > 0 && _textGroup != null)
             yield return _textGroup.DOFade(0f, lineCrossfadeDuration)
                                    .SetEase(Ease.InQuad).WaitForCompletion();
 
-        // Speaker name
         bool hasSpeaker = !string.IsNullOrEmpty(line.SpeakerName);
         UpdateSpeakerName(line.SpeakerName, hasSpeaker);
 
-        // Restore text opacity and begin typewriter
         if (_textGroup != null) _textGroup.DOFade(1f, lineCrossfadeDuration).SetEase(Ease.OutQuad);
 
         line.OnLineStart?.Invoke();
@@ -212,8 +192,6 @@ public class DialogueManager : MonoBehaviour
         ClosePanel(() => _onDialogueComplete?.Invoke());
     }
 
-    // ── Typewriter ────────────────────────────────────────────────────────────
-
     private IEnumerator TypewriterRoutine(DialogueLine line)
     {
         _isTyping = true;
@@ -250,7 +228,6 @@ public class DialogueManager : MonoBehaviour
 
             bool isPunctuation = c == '.' || c == '!' || c == '?' || c == ',';
 
-            // Glitch: flicker current char before revealing the real one
             if (enableGlitchEffect && !isPunctuation && c != ' ' && i < fullText.Length - 1
                 && UnityEngine.Random.value < glitchChance)
             {
@@ -274,7 +251,6 @@ public class DialogueManager : MonoBehaviour
             }
         }
 
-        // Ensure the full clean text is always shown after typing finishes
         if (!_skipTyping) dialogueText.text = fullText;
 
         StopTypingAudio();
@@ -293,8 +269,6 @@ public class DialogueManager : MonoBehaviour
         ShowContinueIndicator();
     }
 
-    // ── Audio ─────────────────────────────────────────────────────────────────
-
     private void StartTypingAudio()
     {
         if (typingSource == null || typingLoop == null) return;
@@ -310,8 +284,6 @@ public class DialogueManager : MonoBehaviour
         if (typingSource != null && typingSource.isPlaying)
             typingSource.Stop();
     }
-
-    // ── Panel animations ──────────────────────────────────────────────────────
 
     private void OpenPanel(Action onComplete)
     {
@@ -360,8 +332,6 @@ public class DialogueManager : MonoBehaviour
             });
     }
 
-    // ── Continue indicator ────────────────────────────────────────────────────
-
     private void ShowContinueIndicator()
     {
         continueIndicator.SetActive(true);
@@ -375,7 +345,6 @@ public class DialogueManager : MonoBehaviour
                          .SetEase(Ease.InOutSine);
         }
 
-        // Subtle opacity pulse
         _continueCanvasGroup.DOKill();
         _continueCanvasGroup.alpha = 1f;
         _continueCanvasGroup.DOFade(0.45f, continueBounceSpeed)

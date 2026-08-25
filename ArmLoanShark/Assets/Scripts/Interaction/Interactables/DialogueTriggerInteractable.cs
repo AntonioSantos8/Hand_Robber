@@ -1,9 +1,5 @@
 using UnityEngine;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DialogueTriggerInteractable — inicia um diálogo ao interagir
-// Integra com NPCCameraFocus (mesmo GameObject) para zoom no rosto do NPC.
-// ─────────────────────────────────────────────────────────────────────────────
 public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
 {
     [SerializeField] private string label = "Talk";
@@ -18,21 +14,17 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
     [Tooltip("Se verdadeiro, aguarda o zoom terminar antes de abrir o diálogo")]
     [SerializeField] private bool waitForZoomBeforeDialogue = true;
 
-    // ── State ─────────────────────────────────────────────────────────────────
     private bool _used = false;
 
-    // ── IInteractable ─────────────────────────────────────────────────────────
     public string InteractionLabel => label;
     public bool CanInteract => !_used;
 
-    // ── Unity ─────────────────────────────────────────────────────────────────
     private void Awake()
     {
         if (cameraFocus == null)
             cameraFocus = GetComponent<NPCCameraFocus>();
     }
 
-    // ── Interact ──────────────────────────────────────────────────────────────
     public void Interact()
     {
         if (_used || dialogue == null) return;
@@ -58,7 +50,6 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
         }
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
     private void OpenDialogue()
     {
         DialogueManager.Instance.StartDialogue(dialogue, OnDialogueComplete);
@@ -84,7 +75,6 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
             GameDirector.Instance.AdvanceEvent();
     }
 
-    // ── IInteractable stubs ───────────────────────────────────────────────────
     public void OnFocus() { }
     public void OnLoseFocus() { }
 }

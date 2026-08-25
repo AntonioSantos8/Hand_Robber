@@ -4,10 +4,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>
-/// Corrige ScriptableObjects cujo script foi perdido após refatoração de arquivos.
-/// Menu: Tools > Fix Broken Narrative Events
-/// </summary>
 public class FixBrokenNarrativeEvents : EditorWindow
 {
     private static readonly Dictionary<string, string> ClassToScript = new()
@@ -26,7 +22,6 @@ public class FixBrokenNarrativeEvents : EditorWindow
         int fixed_count = 0;
         int broken_count = 0;
 
-        // Busca todos os .asset no projeto
         string[] guids = AssetDatabase.FindAssets("t:ScriptableObject");
 
         foreach (string guid in guids)
@@ -34,14 +29,12 @@ public class FixBrokenNarrativeEvents : EditorWindow
             string path = AssetDatabase.GUIDToAssetPath(guid);
             var so = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
 
-            // SO quebrado: carrega mas o script é null
             if (so == null) continue;
             var script = MonoScript.FromScriptableObject(so);
-            if (script != null) continue; // está ok
+            if (script != null) continue;
 
             broken_count++;
 
-            // Tenta descobrir o tipo pelo nome do arquivo .asset
             string fileName = System.IO.Path.GetFileNameWithoutExtension(path);
             string matchedClass = null;
 
@@ -60,7 +53,6 @@ public class FixBrokenNarrativeEvents : EditorWindow
                 continue;
             }
 
-            // Encontra o MonoScript pelo nome da classe
             var scriptGuids = AssetDatabase.FindAssets($"{matchedClass} t:MonoScript");
             MonoScript targetScript = null;
 
@@ -81,7 +73,6 @@ public class FixBrokenNarrativeEvents : EditorWindow
                 continue;
             }
 
-            // Reatribui o script via SerializedObject
             SerializedObject serialized = new SerializedObject(so);
             var scriptProp = serialized.FindProperty("m_Script");
             scriptProp.objectReferenceValue = targetScript;
