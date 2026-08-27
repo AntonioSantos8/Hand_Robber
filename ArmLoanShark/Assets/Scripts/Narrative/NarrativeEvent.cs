@@ -10,6 +10,10 @@ public abstract class NarrativeEvent : ScriptableObject
     [Tooltip("Se true, o evento avança automaticamente para o próximo ao terminar")]
     public bool AutoAdvance = false;
 
+    [Header("Mission Text")]
+    [Tooltip("Texto exibido no mission text quando este evento começa. Deixe vazio para não alterar. Use o EventLabel acima como referência.")]
+    public string MissionText = "";
+
     public abstract void Execute(Action onComplete);
 
     protected void Finish(Action onComplete)

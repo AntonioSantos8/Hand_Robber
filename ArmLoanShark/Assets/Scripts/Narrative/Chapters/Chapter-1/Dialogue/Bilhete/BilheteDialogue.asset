@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de292580fbb549a44a43e48f21c6924a, type: 3}
+  m_Name: BilheteDialogue
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
+  EventLabel: Novo Evento
+  AutoAdvance: 0
+  MissionText: 
+  Dialogue: {fileID: 11400000, guid: 11148eb3fdb86f24d894f8348f4bad7b, type: 2}
+  OnTrigger:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDialogueEnd:
+    m_PersistentCalls:
+      m_Calls: []

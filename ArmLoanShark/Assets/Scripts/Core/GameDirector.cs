@@ -152,6 +152,9 @@ public class GameDirector : MonoBehaviour
         var evt = chapter.Events[_eventIndex];
         if (evt == null) { AdvanceEvent(); return; }
 
+        if (!string.IsNullOrEmpty(evt.MissionText))
+            _eventsFunc?.ChangeMissionText(evt.MissionText);
+
         _isProcessing = true;
         evt.Execute(OnEventFinished);
     }
