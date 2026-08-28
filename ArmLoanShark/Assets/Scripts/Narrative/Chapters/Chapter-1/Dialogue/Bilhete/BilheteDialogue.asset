@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
   EventLabel: Novo Evento
   AutoAdvance: 0
-  MissionText: 
+  MissionText: 'To do: Get out'
   Dialogue: {fileID: 11400000, guid: 11148eb3fdb86f24d894f8348f4bad7b, type: 2}
   OnTrigger:
     m_PersistentCalls:

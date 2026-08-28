@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ClickToStart
   m_EditorClassIdentifier: Assembly-CSharp::GenericNarrativeEvent
   EventLabel: Novo Evento
-  AutoAdvance: 0
+  AutoAdvance: 1
+  MissionText: 
   OnExecute:
     m_PersistentCalls:
       m_Calls: []

@@ -113,10 +113,11 @@ public class GameDirector : MonoBehaviour
     public void LoadSavedState(int chapterIndex, int eventIndex)
     {
         _chapterIndex = Mathf.Clamp(chapterIndex, 0, chapters.Count - 1);
-        _eventIndex   = Mathf.Max(0, eventIndex);
-        _isProcessing = false;
 
         var chapter = CurrentChapter;
+        _eventIndex   = (chapter != null && chapter.RestartFromBeginningOnLoad) ? 0 : Mathf.Max(0, eventIndex);
+        _isProcessing = false;
+
         if (chapter == null) return;
 
         if (!string.IsNullOrEmpty(chapter.MissionText))

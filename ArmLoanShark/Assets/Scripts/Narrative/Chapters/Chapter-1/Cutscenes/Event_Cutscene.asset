@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayCutsceneEvent
   EventLabel: Novo Evento
   AutoAdvance: 1
+  MissionText: 
   directorId: 0
