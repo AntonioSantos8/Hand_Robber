@@ -18569,7 +18569,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Arm Loan Shark
+  m_text: A debt to pay
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9054c2e1248ef694a9942dd4b208cc8f, type: 2}
   m_sharedMaterial: {fileID: 6918411355894368197, guid: 9054c2e1248ef694a9942dd4b208cc8f, type: 2}
