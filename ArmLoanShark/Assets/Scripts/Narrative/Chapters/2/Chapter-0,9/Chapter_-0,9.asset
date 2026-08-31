@@ -18,5 +18,10 @@ MonoBehaviour:
   Description: 
   DevSpawnTargetId: 
   Events:
+  - {fileID: 11400000, guid: ea6fe088908ecdc4190266ab6906c86d, type: 2}
   - {fileID: 11400000, guid: f903db06e75cb8a4bb1b2effac2545e7, type: 2}
+  - {fileID: 11400000, guid: a4ce4348ca9a61943ab1bfa720352e43, type: 2}
+  - {fileID: 11400000, guid: 6c0bda1b43843ee4f9f6b97343329b0e, type: 2}
+  - {fileID: 11400000, guid: d39154be5e490054fbe50bdade0a1e7c, type: 2}
+  - {fileID: 11400000, guid: fabda6d5ca78df746952cea1d54256b5, type: 2}
   RestartFromBeginningOnLoad: 0

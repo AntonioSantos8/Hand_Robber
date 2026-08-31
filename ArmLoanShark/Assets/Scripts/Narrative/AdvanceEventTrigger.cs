@@ -13,6 +13,12 @@ public class AdvanceEventTrigger : MonoBehaviour
 
     private bool _used = false;
 
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        Trigger();
+    }
+
     public void Trigger()
     {
         if (_used) return;
