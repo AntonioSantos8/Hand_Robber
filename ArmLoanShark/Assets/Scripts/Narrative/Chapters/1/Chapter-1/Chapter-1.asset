@@ -24,3 +24,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d7ca6e2af7201194493b865228c34bb3, type: 2}
   - {fileID: 11400000, guid: 0f3e981af63891f44be6d65aacae7232, type: 2}
   - {fileID: 11400000, guid: f6c2b49834ea8534e801258f5f45e46d, type: 2}
+  - {fileID: 11400000, guid: b0e2f1a7dc46bd34c9d4dc177ecdc6dc, type: 2}
+  RestartFromBeginningOnLoad: 0
