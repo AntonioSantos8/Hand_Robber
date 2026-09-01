@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Event_ChangeScene
   m_EditorClassIdentifier: Assembly-CSharp::ChangeSceneEvent
   EventLabel: Novo Evento
-  AutoAdvance: 0
+  AutoAdvance: 1
   MissionText: 'To do: Walk'
   destinationId: 0
   sceneTag: 0

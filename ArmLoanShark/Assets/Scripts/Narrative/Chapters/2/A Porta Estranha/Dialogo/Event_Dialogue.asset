@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Event_Dialogue
   m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
   EventLabel: Novo Evento
-  AutoAdvance: 0
+  AutoAdvance: 1
   MissionText: 
   Dialogue: {fileID: 11400000, guid: c3e8efa79fbf75a479913a58e549facb, type: 2}
   OnTrigger:
