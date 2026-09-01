@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8ca968ba83966d49b194bf6d109afd4, type: 3}
-  m_Name: Chapter02
+  m_Name: 5 - Find Cemetery
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
-  ChapterName: Find cemetary
-  SceneName: 
-  MissionText: Use pc to find the **PLACE**
+  ChapterName: 5 - Find Cemetery
+  SceneName:
+  MissionText: Use pc to find the cemetery
   Description: 
   DevSpawnTargetId: 2
   Events:

@@ -13,23 +13,19 @@ public class EventsFunc : MonoBehaviour
         {
             scene.SetActive(false);
         }
-        print("Desactivating scenes");
+        Debug.Log("[EventsFunc] Desactivating scenes");
     }
     public void EventSceneChange(ChangeSceneEvent changeSceneEvent)
     {
         changeSceneEvent.Execute(() => { });
     }
-    void OnEnable() => changeSceneEvent.OnSceneChanged.AddListener(DesactiveScene);
-    private void Start()
-    {
-        ChangeMissionText("Go to the door");
-    }
+    void OnEnable()  => changeSceneEvent.OnSceneChanged.AddListener(DesactiveScene);
+    void OnDisable() => changeSceneEvent.OnSceneChanged.RemoveListener(DesactiveScene);
     public void ChangeMissionText(string newText)
     {
         if (missionText != null)
         {
-            string message = $"Changing mission text to: {newText}";
-            print(message);
+            Debug.Log($"[EventsFunc] Changing mission text to: {newText}");
             missionText.text = newText;
         }
     }

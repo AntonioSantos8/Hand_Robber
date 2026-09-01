@@ -38,6 +38,7 @@ public class DevPlayUI : MonoBehaviour
             _canvas.gameObject.SetActive(!_canvas.gameObject.activeSelf);
 
         if (GameDirector.Instance == null) return;
+        if (_canvas == null || !_canvas.gameObject.activeSelf) return;
 
         for (int i = 0; i <= 9; i++)
         {

@@ -8,7 +8,9 @@ public class AddItemEvent : NarrativeEvent
 
     public override void Execute(Action onComplete)
     {
-        if (Item != null) Inventory.Instance.AddItem(Item);
+        if (Item == null) { Fail(onComplete, "campo Item está vazio."); return; }
+
+        Inventory.Instance.AddItem(Item);
         Finish(onComplete);
     }
 }

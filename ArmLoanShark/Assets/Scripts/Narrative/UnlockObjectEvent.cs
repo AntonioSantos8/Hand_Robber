@@ -13,9 +13,13 @@ public class UnlockObjectEvent : NarrativeEvent
     public override void Execute(Action onComplete)
     {
         var obj = GameObject.FindWithTag(ObjectTag);
-        if (obj != null) obj.SetActive(SetActive);
-        else Debug.LogWarning($"[UnlockObjectEvent] Objeto com tag '{ObjectTag}' não encontrado.");
+        if (obj == null)
+        {
+            Fail(onComplete, $"objeto com tag '{ObjectTag}' não encontrado.");
+            return;
+        }
 
+        obj.SetActive(SetActive);
         Finish(onComplete);
     }
 }

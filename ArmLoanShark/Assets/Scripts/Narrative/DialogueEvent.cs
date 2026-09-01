@@ -10,7 +10,7 @@ public class DialogueEvent : NarrativeEvent
     public UnityEvent OnDialogueEnd;
     public override void Execute(Action onComplete)
     {
-        if (Dialogue == null) { Finish(onComplete); return; }
+        if (Dialogue == null) { Fail(onComplete, "campo Dialogue está vazio."); return; }
         OnTrigger?.Invoke();
         GameDirector.Instance.SetState(GameState.Dialogue);
 

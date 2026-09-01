@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8ca968ba83966d49b194bf6d109afd4, type: 3}
-  m_Name: Chapter-1
+  m_Name: 1 - Acordando
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
-  ChapterName: Chapter-1
+  ChapterName: 1 - Acordando
   SceneName: 
   MissionText: 
   Description: 

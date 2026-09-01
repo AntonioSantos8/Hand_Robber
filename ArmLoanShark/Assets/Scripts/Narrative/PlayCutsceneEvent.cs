@@ -15,8 +15,7 @@ public class PlayCutsceneEvent : NarrativeEvent
         var director = CutsceneTarget.FindById(directorId);
         if (director == null)
         {
-            Debug.LogWarning($"[PlayCutsceneEvent] Nenhum CutsceneTarget encontrado com id '{directorId}'.");
-            Finish(onComplete);
+            Fail(onComplete, $"nenhum CutsceneTarget encontrado com id '{directorId}'.");
             return;
         }
 

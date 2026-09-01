@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8ca968ba83966d49b194bf6d109afd4, type: 3}
-  m_Name: Chapter_00
+  m_Name: 3 - Long Corridor
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
-  ChapterName: Long Corridor
+  ChapterName: 3 - Long Corridor
   SceneName: 
   MissionText: 
   Description: "Cena 1 ( Sem aviso nem descri\xE7\xE3o nosso protagonista tem apenas

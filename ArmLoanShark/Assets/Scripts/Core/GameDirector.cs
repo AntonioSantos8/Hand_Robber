@@ -1,7 +1,5 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -180,17 +178,17 @@ public class GameDirector : MonoBehaviour
     private void ApplyStateEffects(GameState state)
     {
         if (_player == null) _player = FindAnyObjectByType<PlayerController>();
-        var player = FindAnyObjectByType<PlayerController>();
-        PlayerMotor playerMotor = _player.gameObject.GetComponent<PlayerMotor>();
-        PlayerLook playerLook = _player.gameObject.GetComponent<PlayerLook>();
-        if (player == null) return;
+        if (_player == null) return;
+
+        var playerMotor = _player.GetComponent<PlayerMotor>();
+        var playerLook  = _player.GetComponent<PlayerLook>();
 
         switch (state)
         {
             case GameState.Exploring:
                 playerMotor.UnlockMove();
                 playerLook.UnlockLook();
-                player.LockCursor();
+                _player.LockCursor();
                 break;
 
             case GameState.Dialogue:
@@ -202,13 +200,13 @@ public class GameDirector : MonoBehaviour
             case GameState.Inventory:
                 playerMotor.LockMove();
                 playerLook.LockLook();
-                player.UnlockCursor();
+                _player.UnlockCursor();
                 break;
 
             case GameState.Paused:
                 playerMotor.LockMove();
                 playerLook.LockLook();
-                player.UnlockCursor();
+                _player.UnlockCursor();
                 Time.timeScale = 0f;
                 break;
 

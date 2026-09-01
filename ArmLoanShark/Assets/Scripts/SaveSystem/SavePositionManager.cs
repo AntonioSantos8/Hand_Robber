@@ -29,7 +29,8 @@ public class SavePositionManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private TMP_Text saveTxt;
-    [SerializeField] private AnimatedTextReveal _animatedTextReveal;    [SerializeField] private Transform initialSpawn;
+    [SerializeField] private AnimatedTextReveal _animatedTextReveal;
+    [SerializeField] private Transform initialSpawn;
 
     [Header("Auto-Save")]
     [SerializeField] private float autoSaveInterval = 60f;
@@ -164,6 +165,10 @@ public class SavePositionManager : MonoBehaviour
         while (true)
         {
             yield return new WaitForSecondsRealtime(autoSaveInterval);
+
+            var state = GameDirector.Instance != null ? GameDirector.Instance.CurrentState : GameState.Exploring;
+            if (state == GameState.Dialogue || state == GameState.Cutscene) continue;
+
             SaveGame();
         }
     }

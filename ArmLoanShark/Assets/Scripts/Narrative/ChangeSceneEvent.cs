@@ -40,8 +40,7 @@ public class ChangeSceneEvent : NarrativeEvent
 
         if (targetTransform == null)
         {
-            Debug.LogWarning("[ChangeSceneEvent] Nenhum destino encontrado para a transição.");
-            Finish(onComplete);
+            Fail(onComplete, $"nenhum destino encontrado (destinationId '{destinationId}', sceneTag '{sceneTag}').");
             return;
         }
 
