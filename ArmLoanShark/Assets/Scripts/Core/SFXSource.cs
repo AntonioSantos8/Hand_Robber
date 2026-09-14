@@ -1,3 +1,5 @@
+using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
@@ -6,9 +8,11 @@ public class SFXSource : MonoBehaviour
     [Tooltip("Se true, toca sozinho quando o Player entra no Collider (precisa estar marcado como Is Trigger).")]
     [SerializeField] private bool triggerOnPlayerContact = false;
     [SerializeField] private bool disableAfterTrigger = false;
-
+    [SerializeField] private bool hasDelay = false;
+    [SerializeField] private float delay;
     private AudioSource _source;
     private bool _alreadyTriggered = false;
+
 
     private void Awake()
     {
@@ -28,9 +32,20 @@ public class SFXSource : MonoBehaviour
         PlaySFX();
     }
 
-    // Sem parâmetro — arraste este GameObject em qualquer UnityEvent e escolha PlaySFX().
     public void PlaySFX()
     {
+        if (hasDelay)
+        {
+            StartCoroutine(Delay());
+        }
+        else
+        {
+            SFXManager.Instance?.PlaySFX(_source);
+        }
+    }
+    private IEnumerator Delay()
+    {
+        yield return new WaitForSeconds(delay);
         SFXManager.Instance?.PlaySFX(_source);
     }
 }

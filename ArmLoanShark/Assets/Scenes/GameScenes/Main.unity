@@ -16348,6 +16348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14e483b1527275e4bbd922ca2f780d8f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnnactiveObj
+  objToDesactive: {fileID: 0}
 --- !u!1 &458687263
 GameObject:
   m_ObjectHideFlags: 0
@@ -16708,7 +16709,7 @@ ParticleSystem:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 466862239}
   serializedVersion: 8
-  lengthInSec: 0.05
+  lengthInSec: 0.86
   simulationSpeed: 1
   stopAction: 0
   cullingMode: 0
@@ -16723,7 +16724,7 @@ ParticleSystem:
   startDelay:
     serializedVersion: 2
     minMaxState: 0
-    scalar: 0
+    scalar: 0.5
     minScalar: 0
     maxCurve:
       serializedVersion: 2
@@ -49882,22 +49883,22 @@ MonoBehaviour:
   response:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1276388752}
-        m_TargetAssemblyTypeName: SFXSource, Assembly-CSharp
-        m_MethodName: PlaySFX
-        m_Mode: 1
+      - m_Target: {fileID: 9202297891920016500}
+        m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
+        m_MethodName: SetTrigger
+        m_Mode: 5
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: 
+          m_StringArgument: explode
           m_BoolArgument: 0
         m_CallState: 2
-      - m_Target: {fileID: 1239764753}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 1276388752}
+        m_TargetAssemblyTypeName: SFXSource, Assembly-CSharp
+        m_MethodName: PlaySFX
+        m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
@@ -49930,7 +49931,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c2cdeb5b653cad948a391846e11b885b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SFXSource
---- !u!82 &1276388753
+  triggerOnPlayerContact: 1
+  disableAfterTrigger: 0
+  hasDelay: 1
+  delay: 0.5
+--- !u!65 &1276388754
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276388750}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 27.900572, y: 18.611113, z: 14.635484}
+  m_Center: {x: 13.450272, y: -8.805557, z: 0.42528757}
+--- !u!114 &1276388755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276388750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f60e7130a234a04478591820223e8aa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StandaloneEventTrigger
+  eventToTrigger: {fileID: 11400000, guid: 68cc279ae3cd2374ab93d841c19cfa9c, type: 2}
+  disableAfterTrigger: 1
+--- !u!82 &1276388756
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -49941,9 +49981,9 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: d548ea7aafdcc2e448ab546a8c975db9, type: 3}
+  m_Resource: {fileID: 8300000, guid: d8ee625e146becb4ea4f3812510ca0d9, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 0.1
+  m_Volume: 0.436
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -49951,7 +49991,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 4.9903464
+  MinDistance: 6.0766444
   MaxDistance: 500
   Pan2D: 0
   rolloffMode: 0
@@ -49987,7 +50027,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -50027,27 +50067,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!65 &1276388754
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1276388750}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 27.900572, y: 18.611113, z: 14.635484}
-  m_Center: {x: 13.450272, y: -8.805557, z: 0.42528757}
 --- !u!4 &1278433404 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 81d04c7b4ab1f3141aae91c246b44706, type: 3}
@@ -89657,6 +89676,8 @@ GameObject:
   - component: {fileID: 6915881326682436345}
   - component: {fileID: 9202297891920016499}
   - component: {fileID: 6627420320277708144}
+  - component: {fileID: 9202297891920016500}
+  - component: {fileID: 9202297891920016501}
   m_Layer: 0
   m_Name: Point Light (1)
   m_TagString: Untagged
@@ -92869,13 +92890,16 @@ PrefabInstance:
       addedObject: {fileID: 1276388751}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1276388753}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 1276388752}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1276388754}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1276388755}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1276388756}
   m_SourcePrefab: {fileID: 100100000, guid: 49bc411928ece5b4c8b460b159178a10, type: 3}
 --- !u!1 &4493375282869883094
 GameObject:
@@ -100969,7 +100993,7 @@ Transform:
   m_GameObject: {fileID: 3116416807323009893}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.02, y: -4.1200004, z: 0}
+  m_LocalPosition: {x: 0.02, y: -6.74, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -101344,7 +101368,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 673b35241866952468f817a56ae94f3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SFXManager
-  sfxVolume: 0.159
+  sfxVolume: 0.3
   pitchRange: {x: 1, y: 1}
 --- !u!65 &6973400238146643083
 BoxCollider:
@@ -108132,7 +108156,7 @@ Light:
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 0.54
-  m_Range: 10
+  m_Range: 50
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -108185,6 +108209,41 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!95 &9202297891920016500
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3116416807323009893}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 553ada79c28dd6648841759b40c36135, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &9202297891920016501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3116416807323009893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14e483b1527275e4bbd922ca2f780d8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UnnactiveObj
+  objToDesactive: {fileID: 1239764753}
 --- !u!33 &9205118848946878775
 MeshFilter:
   m_ObjectHideFlags: 0
