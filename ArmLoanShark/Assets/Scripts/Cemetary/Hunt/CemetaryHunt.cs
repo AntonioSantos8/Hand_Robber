@@ -60,7 +60,14 @@ public class CemetaryHunt : MonoBehaviour
     }
     public void VoltarPatrol()
     {
+        if (patrolPoints == null || patrolPoints.Length == 0)
+            return;
+
+        agent.isStopped = false;
+        agent.speed = recepSo.patrolSpeed;
         agent.SetDestination(patrolPoints[currentPointIndex].position);
+
+        ChangeState(BullyStates.Walk, true);
     }
     private void OnTriggerEnter(Collider other)
     {
@@ -185,9 +192,11 @@ public class CemetaryHunt : MonoBehaviour
         }
     }
 
-    public void ChangeState(BullyStates newState)
+    public void ChangeState(BullyStates newState, bool forceAnimation = false)
     {
-        if (state == newState) return;
+        if (state == newState && !forceAnimation)
+            return;
+
         state = newState;
         ManageStates();
     }

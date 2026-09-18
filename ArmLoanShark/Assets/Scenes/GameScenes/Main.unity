@@ -16123,7 +16123,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 16777215
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 0}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -68475,6 +68475,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 627268732983691448, guid: 1f9448503efb1fe42a27b61049cbab92, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1814162015}
+    - targetCorrespondingSourceObject: {fileID: 627268732983691448, guid: 1f9448503efb1fe42a27b61049cbab92, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1814162016}
     - targetCorrespondingSourceObject: {fileID: 956222307342569479, guid: 1f9448503efb1fe42a27b61049cbab92, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1323049889}
@@ -68623,6 +68626,27 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!65 &1814162016
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814162008}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.033661, y: 4.8486066, z: 1.4433223}
+  m_Center: {x: 0.016830446, y: 1.9243033, z: 0.22166017}
 --- !u!1001 &1816260302
 PrefabInstance:
   m_ObjectHideFlags: 0
