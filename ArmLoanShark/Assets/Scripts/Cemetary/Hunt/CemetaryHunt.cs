@@ -62,7 +62,13 @@ public class CemetaryHunt : MonoBehaviour
     {
         agent.SetDestination(patrolPoints[currentPointIndex].position);
     }
-
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Player"))
+        {
+            jumpscare.Play();
+        }
+    }
     private void Update()
     {
         if (playerT == null || !canMove || patrolPoints.Length == 0)
@@ -195,18 +201,12 @@ public class CemetaryHunt : MonoBehaviour
             case BullyStates.Idle: StartIdle(); break;
         }
     }
-    [ContextMenu("Pegou Player")]
-    public void PegouPlayerAct()
+    public void CameraActive()
     {
-        StartCoroutine(PegouPlayer());
-    }
-    IEnumerator PegouPlayer()
-    {
-        print("PEGOU PLAYER");
         camToActive.SetActive(true);
-        yield return new WaitForSeconds(0.1f);
-        jumpscare.Play();
-        yield return new WaitForSeconds(2.5f);
+    }
+    public void UnnactiveCamera()
+    {
         camToActive.SetActive(false);
     }
     private void StartWalk()
