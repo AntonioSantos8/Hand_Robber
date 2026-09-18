@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f27998ba3a1f18844b4b7da4357d62c1, type: 3}
   m_Name: RecepSO
   m_EditorClassIdentifier: Assembly-CSharp::RecepSO
-  patrolSpeed: 0.2
-  runSpeed: 0.5
+  patrolSpeed: 6
+  runSpeed: 15
