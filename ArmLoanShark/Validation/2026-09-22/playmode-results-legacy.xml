@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:34Z" duration="1.704359">
+  <test-suite type="TestSuite" id="1008" name="ArmLoanSharkValidation" fullname="ArmLoanSharkValidation" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:34Z" duration="1.704359" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1004" name="SavePlayModeTests.dll" fullname="C:/Users/afsan/Documents/Hand_Robber/ArmLoanShark/Temp/ValidationProject/Library/ScriptAssemblies/SavePlayModeTests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:34Z" duration="1.698344" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="34388" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="SavePlayModeTests" fullname="SavePlayModeTests" classname="SavePlayModeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:34Z" duration="1.696977" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1003" name="SaveAndLoadRestoresWorld" fullname="SavePlayModeTests.SaveAndLoadRestoresWorld" methodname="SaveAndLoadRestoresWorld" classname="SavePlayModeTests" runstate="Runnable" seed="2094750780" result="Passed" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:32Z" duration="0.069395" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Order" value="0" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[GameDirector] Nenhum capítulo configurado.
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+[Inventory] Item adicionado: Validation Item
+[GameDirector] Nenhum capítulo configurado para carregar.
+[Save] Jogo carregado — cap.0 evt.0
+[Save] Erro ao carregar save (corrompido?): JSON parse error: Missing a name for object member.
+[GameDirector] Nenhum capítulo configurado para carregar.
+[Save] Jogo carregado — cap.0 evt.0
+]]></output>
+        </test-case>
+        <test-case id="1002" name="MainSceneInitializes" fullname="SavePlayModeTests.MainSceneInitializes" methodname="MainSceneInitializes" classname="SavePlayModeTests" runstate="Runnable" seed="841033521" result="Passed" start-time="2026-09-22 22:31:32Z" end-time="2026-09-22 22:31:34Z" duration="1.616604" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Order" value="1" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[EventsFunc] Changing mission text to: To do:
+[GameDirector] Avançando para evento 1 do capítulo 0.
+[GameDirector] Avançando para evento 2 do capítulo 0.
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Wall (10)"
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Wall (9)"
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Rodapé (8)"
+[EventsFunc] Changing mission text to: To do:
+[GameDirector] Avançando para evento 1 do capítulo 0.
+[GameDirector] Avançando para evento 2 do capítulo 0.
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+Animator is not playing an AnimatorController
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Wall (10)"
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Wall (9)"
+BoxCollider does not support negative scale or size.
+The effective box size has been forced positive and is likely to give unexpected collision geometry.
+If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "├── [SCENES]/├── Corredor//Room (1)/Rodapé (8)"
+Saving results to: C:/Users/afsan/AppData/LocalLow/DefaultCompany/ArmLoanSharkValidation\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

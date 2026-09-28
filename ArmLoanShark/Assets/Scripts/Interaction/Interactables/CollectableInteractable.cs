@@ -11,19 +11,23 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     [SerializeField] private bool destroyOnCollect = true;
     [SerializeField] private bool advanceOnCollect = true;
 
+    private bool _collected;
+    public bool IsCollected => _collected;
+
     public string InteractionLabel => $"{label} {item?.DisplayName}";
-    public bool CanInteract => true;
+    public bool CanInteract => !_collected;
 
     public void Interact()
     {
-        if (item == null) return;
+        if (item == null || _collected || Inventory.Instance == null) return;
+
+        _collected = true;
 
         Inventory.Instance.AddItem(item);
 
         InteractionSystem.Instance?.ClearCurrentTarget();
 
-        if (destroyOnCollect)
-            Destroy(gameObject);
+        if (destroyOnCollect) gameObject.SetActive(false);
 
         if (advanceOnCollect)
             GameDirector.Instance.AdvanceEvent();
@@ -37,5 +41,11 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     public void OnLoseFocus()
     {
         transform.DOScale(Vector3.one, 0.15f).SetEase(Ease.OutQuad);
+    }
+
+    public void RestoreCollected(bool collected)
+    {
+        _collected = collected;
+        if (destroyOnCollect && collected) gameObject.SetActive(false);
     }
 }

@@ -15,7 +15,7 @@ public class GameDirector : MonoBehaviour
     [SerializeField] private bool _devMode = false;
 
     public GameState CurrentState { get; private set; } = GameState.Exploring;
-    public SceneChapter CurrentChapter => chapters != null && _chapterIndex < chapters.Count
+    public SceneChapter CurrentChapter => chapters != null && _chapterIndex >= 0 && _chapterIndex < chapters.Count
         ? chapters[_chapterIndex] : null;
 
     private int _chapterIndex = 0;
@@ -46,6 +46,21 @@ public class GameDirector : MonoBehaviour
     {
         if (autoStartOnAwake) StartCurrentChapter();
         if (_devMode) DevPlayUI.SpawnIfNeeded();
+    }
+
+    void OnDisable() => CancelCurrentEvent();
+
+    void OnDestroy()
+    {
+        CancelCurrentEvent();
+        if (Instance == this) Instance = null;
+    }
+
+    private void CancelCurrentEvent()
+    {
+        var chapter = CurrentChapter;
+        if (chapter == null || chapter.Events == null || _eventIndex < 0 || _eventIndex >= chapter.Events.Count) return;
+        chapter.Events[_eventIndex]?.Cancel();
     }
 
     public void SetState(GameState newState)
@@ -88,6 +103,7 @@ public class GameDirector : MonoBehaviour
             Debug.LogWarning($"[GameDirector] Capítulo {index} não existe.");
             return;
         }
+        CancelCurrentEvent();
         _chapterIndex = index;
         _eventIndex = 0;
         StartCurrentChapter();
@@ -110,10 +126,18 @@ public class GameDirector : MonoBehaviour
 
     public void LoadSavedState(int chapterIndex, int eventIndex)
     {
+        CancelCurrentEvent();
+        if (chapters == null || chapters.Count == 0)
+        {
+            Debug.LogWarning("[GameDirector] Nenhum capítulo configurado para carregar.");
+            return;
+        }
         _chapterIndex = Mathf.Clamp(chapterIndex, 0, chapters.Count - 1);
 
         var chapter = CurrentChapter;
-        _eventIndex   = (chapter != null && chapter.RestartFromBeginningOnLoad) ? 0 : Mathf.Max(0, eventIndex);
+        int lastEvent = chapter?.Events != null ? chapter.Events.Count - 1 : -1;
+        _eventIndex = (chapter != null && chapter.RestartFromBeginningOnLoad) || lastEvent < 0
+            ? 0 : Mathf.Clamp(eventIndex, 0, lastEvent);
         _isProcessing = false;
 
         if (chapter == null) return;
@@ -177,6 +201,8 @@ public class GameDirector : MonoBehaviour
 
     private void ApplyStateEffects(GameState state)
     {
+        // Pausing must also work in scenes without a player.
+        Time.timeScale = state == GameState.Paused ? 0f : 1f;
         if (_player == null) _player = FindAnyObjectByType<PlayerController>();
         if (_player == null) return;
 

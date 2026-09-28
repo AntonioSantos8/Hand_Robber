@@ -29,6 +29,8 @@ public class PcBrowserUI : MonoBehaviour
     [SerializeField] private UnityEvent _onCemeteryFound;
     private BrowserPage _current;
     private bool _cemeteryFound;
+    public bool IsCemeteryFound => _cemeteryFound;
+    public void RestoreCemeteryFound(bool found) => _cemeteryFound = found;
     private bool _transitioning;
 
     private void Awake()
@@ -37,10 +39,15 @@ public class PcBrowserUI : MonoBehaviour
             page.Panel.SetActive(false);
     }
 
+    private void OnDisable()
+    {
+        if (_pageGroup != null) _pageGroup.DOKill();
+        _transitioning = false;
+    }
+
     public void Show()
     {
-        _cemeteryFound = false;
-        NavigateTo(_startPageId);
+        NavigateTo(_cemeteryFound ? "DeepWeb" : _startPageId);
     }
 
     public void Hide()

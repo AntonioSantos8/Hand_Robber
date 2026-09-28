@@ -15,6 +15,8 @@ public class DialogueTriggerInteractable : MonoBehaviour, IInteractable
     [SerializeField] private bool waitForZoomBeforeDialogue = true;
 
     private bool _used = false;
+    public bool IsUsed => _used;
+    public void RestoreUsed(bool used) => _used = disableAfterUse && used;
 
     public string InteractionLabel => label;
     public bool CanInteract => !_used;

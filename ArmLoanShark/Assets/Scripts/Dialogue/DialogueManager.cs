@@ -52,6 +52,8 @@ public class DialogueManager : MonoBehaviour
     private Coroutine  _typingCoroutine;
     private Coroutine  _lineCoroutine;
     private bool       _panelOpen;
+    private Tween      _autoAdvanceTween;
+    private bool       _isChangingLine;
 
     private RectTransform _panelRect;
     private Vector2       _panelHomePos;
@@ -99,6 +101,8 @@ public class DialogueManager : MonoBehaviour
     {
         if (dialogue == null || dialogue.Lines.Count == 0) { onComplete?.Invoke(); return; }
 
+        CancelPendingLine();
+
         _currentDialogue    = dialogue;
         _onDialogueComplete = onComplete;
         _lineIndex          = 0;
@@ -113,6 +117,7 @@ public class DialogueManager : MonoBehaviour
 
     private void HandleInput()
     {
+        if (_isChangingLine) return;
         if (_isTyping)
         {
             _skipTyping = true;
@@ -127,6 +132,9 @@ public class DialogueManager : MonoBehaviour
 
     private void AdvanceLine()
     {
+        if (!IsActive || _isChangingLine) return;
+        _autoAdvanceTween?.Kill();
+        _autoAdvanceTween = null;
         _lineIndex++;
         if (_lineIndex >= _currentDialogue.Lines.Count)
             EndDialogue();
@@ -136,7 +144,8 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowLine(int index)
     {
-        if (_lineCoroutine != null) StopCoroutine(_lineCoroutine);
+        CancelPendingLine();
+        _isChangingLine = true;
         _lineCoroutine = StartCoroutine(ShowLineRoutine(index));
     }
 
@@ -160,6 +169,7 @@ public class DialogueManager : MonoBehaviour
 
         if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
         _skipTyping      = false;
+        _isChangingLine = false;
         _typingCoroutine = StartCoroutine(TypewriterRoutine(line));
     }
 
@@ -187,9 +197,33 @@ public class DialogueManager : MonoBehaviour
     private void EndDialogue()
     {
         IsActive = false;
+        CancelPendingLine();
+        var onComplete = _onDialogueComplete;
+        _onDialogueComplete = null;
+        ClosePanel(onComplete);
+    }
+
+    private void CancelPendingLine()
+    {
+        _autoAdvanceTween?.Kill();
+        _autoAdvanceTween = null;
         if (_typingCoroutine != null) { StopCoroutine(_typingCoroutine); _typingCoroutine = null; }
-        if (_lineCoroutine   != null) { StopCoroutine(_lineCoroutine);   _lineCoroutine   = null; }
-        ClosePanel(() => _onDialogueComplete?.Invoke());
+        if (_lineCoroutine != null) { StopCoroutine(_lineCoroutine); _lineCoroutine = null; }
+        if (_textGroup != null) _textGroup.DOKill();
+        _isTyping = false;
+        _isChangingLine = false;
+        StopTypingAudio();
+    }
+
+    void OnDestroy()
+    {
+        CancelPendingLine();
+        if (dialoguePanel != null) dialoguePanel.DOKill();
+        if (_panelRect != null) _panelRect.DOKill();
+        if (_speakerGroup != null) _speakerGroup.DOKill();
+        if (_continueRect != null) _continueRect.DOKill();
+        if (_continueCanvasGroup != null) _continueCanvasGroup.DOKill();
+        if (Instance == this) Instance = null;
     }
 
     private IEnumerator TypewriterRoutine(DialogueLine line)
@@ -263,7 +297,8 @@ public class DialogueManager : MonoBehaviour
     {
         if (line.AutoAdvanceDelay > 0f)
         {
-            DOVirtual.DelayedCall(line.AutoAdvanceDelay, AdvanceLine);
+            _autoAdvanceTween?.Kill();
+            _autoAdvanceTween = DOVirtual.DelayedCall(line.AutoAdvanceDelay, AdvanceLine);
             return;
         }
         ShowContinueIndicator();

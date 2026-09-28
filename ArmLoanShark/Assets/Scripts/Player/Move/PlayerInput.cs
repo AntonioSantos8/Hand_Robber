@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class PlayerInput : MonoBehaviour
 {
     public Vector2 MoveInput { get; private set; }

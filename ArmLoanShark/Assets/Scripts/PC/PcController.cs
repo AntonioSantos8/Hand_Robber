@@ -10,6 +10,16 @@ public class PcController : MonoBehaviour, IInteractable
     public enum PcState { Off, On, InSession }
 
     public PcState CurrentState { get; private set; } = PcState.Off;
+    public bool IsPoweredOn => CurrentState != PcState.Off;
+
+    public void RestorePoweredOn(bool poweredOn)
+    {
+        CurrentState = poweredOn ? PcState.On : PcState.Off;
+        if (_screen != null) _screen.SetActive(poweredOn);
+        if (_statusText != null) _statusText.text = "";
+        if (_pcVirtualCamera != null) _pcVirtualCamera.Priority = 0;
+        SetBrowserVisible(false, instant: true);
+    }
 
     [Header("Screen")]
     [SerializeField] private GameObject _screen;
@@ -41,8 +51,14 @@ public class PcController : MonoBehaviour, IInteractable
             _pcVirtualCamera.Priority = 0;
     }
 
+    private void OnDisable()
+    {
+        if (_browserCanvasGroup != null) _browserCanvasGroup.DOKill();
+    }
+
     private void Update()
     {
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Paused) return;
         if (CurrentState == PcState.InSession && Input.GetKeyDown(KeyCode.Space))
             ExitSession();
     }

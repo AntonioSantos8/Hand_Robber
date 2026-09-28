@@ -28,6 +28,11 @@ public class ClickToStart : MonoBehaviour
         blackScreen.interactable = true;
     }
 
+    private void OnDisable()
+    {
+        if (blackScreen != null) blackScreen.DOKill();
+    }
+
     private void Update()
     {
         if (_triggered) return;

@@ -58,7 +58,7 @@ public class InteractionSystem : MonoBehaviour
 
         DetectTarget();
 
-        if (_currentTarget != null && _currentTarget.CanInteract && Input.GetKeyDown(interactKey))
+        if (IsTargetAlive(_currentTarget) && _currentTarget.CanInteract && Input.GetKeyDown(interactKey))
             _currentTarget.Interact();
     }
 
@@ -75,14 +75,14 @@ public class InteractionSystem : MonoBehaviour
 
     private void DetectTarget()
     {
+        if (playerCamera == null) { ClearTarget(); return; }
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
 
-        bool obstructed = Physics.Raycast(ray, interactionRange, obstructionLayer);
-        if (obstructed) { ClearTarget(); return; }
-
-        if (Physics.Raycast(ray, out RaycastHit hit, interactionRange, interactionLayer))
+        // The nearest collider decides visibility; a wall behind the item must not block it.
+        if (Physics.Raycast(ray, out RaycastHit hit, interactionRange, interactionLayer | obstructionLayer)
+            && (interactionLayer.value & (1 << hit.collider.gameObject.layer)) != 0)
         {
-            var interactable = hit.collider.GetComponent<IInteractable>();
+            var interactable = hit.collider.GetComponentInParent<IInteractable>();
 
             if (interactable == null)
             {
@@ -96,12 +96,12 @@ public class InteractionSystem : MonoBehaviour
                 return;
             }
 
-            _currentTarget?.OnLoseFocus();
+            if (IsTargetAlive(_currentTarget)) _currentTarget.OnLoseFocus();
             _currentTarget = interactable;
             _currentTarget.OnFocus();
 
-            UpdatePrompt(_currentTarget);
             ShowPrompt(_currentTarget.InteractionLabel);
+            UpdatePrompt(_currentTarget);
             SetCrosshairFocused(true);
         }
         else
@@ -113,11 +113,14 @@ public class InteractionSystem : MonoBehaviour
     private void ClearTarget()
     {
         if (_currentTarget == null) return;
-        _currentTarget.OnLoseFocus();
+        if (IsTargetAlive(_currentTarget)) _currentTarget.OnLoseFocus();
         _currentTarget = null;
         HidePrompt();
         SetCrosshairFocused(false);
     }
+
+    private static bool IsTargetAlive(IInteractable target)
+        => target != null && (!(target is UnityEngine.Object obj) || obj != null);
 
     // ── Private: UI ───────────────────────────────────────────────────────────
 

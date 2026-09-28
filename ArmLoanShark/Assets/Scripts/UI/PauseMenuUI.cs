@@ -15,6 +15,10 @@ public class PauseMenuUI : MonoBehaviour
     // ── State ─────────────────────────────────────────────────────────────────
     private bool _isOpen;
     private bool _isAnimating;
+    private GameState _previousState;
+    private CursorLockMode _previousCursorLock;
+    private bool _previousCursorVisible;
+    private Sequence _animation;
 
     // ── Runtime UI ────────────────────────────────────────────────────────────
     private CanvasGroup   _overlay;
@@ -48,6 +52,10 @@ public class PauseMenuUI : MonoBehaviour
         _isOpen      = true;
         _isAnimating = true;
 
+        _previousState = GameDirector.Instance != null ? GameDirector.Instance.CurrentState : GameState.Exploring;
+        _previousCursorLock = Cursor.lockState;
+        _previousCursorVisible = Cursor.visible;
+
         _overlay.gameObject.SetActive(true);
         _overlay.alpha          = 0f;
         _overlay.blocksRaycasts = true;
@@ -56,7 +64,7 @@ public class PauseMenuUI : MonoBehaviour
 
         GameDirector.Instance?.SetState(GameState.Paused);
 
-        var seq = DOTween.Sequence().SetUpdate(true);
+        var seq = _animation = DOTween.Sequence().SetUpdate(true);
         seq.Join(_overlay.DOFade(overlayAlpha, fadeDuration).SetEase(Ease.OutQuad).SetUpdate(true));
         seq.Join(_panelCG.DOFade(1f, fadeDuration).SetEase(Ease.OutQuad).SetUpdate(true));
         seq.Join(_panelRT.DOScale(Vector3.one, fadeDuration).SetEase(Ease.OutBack).SetUpdate(true));
@@ -70,7 +78,7 @@ public class PauseMenuUI : MonoBehaviour
         _isAnimating = true;
 
         float closeDur = fadeDuration * 0.8f;
-        var seq = DOTween.Sequence().SetUpdate(true);
+        var seq = _animation = DOTween.Sequence().SetUpdate(true);
         seq.Join(_overlay.DOFade(0f, closeDur).SetEase(Ease.InQuad).SetUpdate(true));
         seq.Join(_panelCG.DOFade(0f, closeDur).SetEase(Ease.InQuad).SetUpdate(true));
         seq.Join(_panelRT.DOScale(Vector3.one * 0.88f, closeDur).SetEase(Ease.InBack).SetUpdate(true));
@@ -79,8 +87,34 @@ public class PauseMenuUI : MonoBehaviour
             _overlay.gameObject.SetActive(false);
             _overlay.blocksRaycasts = false;
             _isAnimating = false;
-            GameDirector.Instance?.SetState(GameState.Exploring);
+            RestoreState();
         });
+    }
+
+    public void ForceClose()
+    {
+        _animation?.Kill();
+        _isOpen = false;
+        _isAnimating = false;
+        if (_overlay != null) _overlay.gameObject.SetActive(false);
+        GameDirector.Instance?.SetState(GameState.Exploring);
+    }
+
+    private void RestoreState()
+    {
+        if (GameDirector.Instance == null || GameDirector.Instance.CurrentState != GameState.Paused) return;
+        GameDirector.Instance.SetState(_previousState);
+        Cursor.lockState = _previousCursorLock;
+        Cursor.visible = _previousCursorVisible;
+    }
+
+    void OnDisable()
+    {
+        _animation?.Kill();
+        if (_isOpen || _isAnimating) RestoreState();
+        _isOpen = false;
+        _isAnimating = false;
+        if (_overlay != null) _overlay.gameObject.SetActive(false);
     }
 
     // ── Button actions ────────────────────────────────────────────────────────

@@ -16,6 +16,8 @@ public abstract class NarrativeEvent : ScriptableObject
 
     public abstract void Execute(Action onComplete);
 
+    public virtual void Cancel() { }
+
     protected void Finish(Action onComplete)
     {
         onComplete?.Invoke();

@@ -108,15 +108,20 @@ namespace PixeLadder.EasyTransition
         }
         public void TeleportPlayer(Transform target)
         {
+            if (target == null) return;
+            var section = target.GetComponent<SceneTransitionTarget>();
+            _lastTargetId = section != null ? section.TargetId : "";
+            if (section != null) SetActiveSceneRoot(section.SceneRoot);
             if (_player == null)
                 _player = GameObject.FindWithTag("Player");
             if (_player != null)
             {
                 var cc = _player.GetComponent<CharacterController>();
+                bool wasEnabled = cc != null && cc.enabled;
                 if (cc != null) cc.enabled = false;
                 _player.transform.position = target.position;
                 _player.transform.rotation = target.rotation;
-                if (cc != null) cc.enabled = true;
+                if (cc != null) cc.enabled = wasEnabled;
             }
         }
 

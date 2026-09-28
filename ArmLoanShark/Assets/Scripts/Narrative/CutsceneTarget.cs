@@ -13,6 +13,9 @@ public class CutsceneTarget : MonoBehaviour
     [Tooltip("Roda quando a timeline deste PlayableDirector termina, não importa quem deu Play.")]
     [SerializeField] private UnityEvent onFinished;
 
+    [Tooltip("Roda quando a timeline começa, não importa quem deu Play.")]
+    [SerializeField] private UnityEvent onStarted;
+
     private PlayableDirector _director;
     public PlayableDirector Director => _director != null ? _director : (_director = GetComponent<PlayableDirector>());
 
@@ -24,12 +27,19 @@ public class CutsceneTarget : MonoBehaviour
 
     private void OnEnable()
     {
+        Director.played += HandlePlayed;
         Director.stopped += HandleStopped;
     }
 
     private void OnDisable()
     {
+        Director.played -= HandlePlayed;
         Director.stopped -= HandleStopped;
+    }
+
+    private void HandlePlayed(PlayableDirector _)
+    {
+        onStarted?.Invoke();
     }
 
     private void HandleStopped(PlayableDirector _)
@@ -42,12 +52,20 @@ public class CutsceneTarget : MonoBehaviour
         if (string.IsNullOrWhiteSpace(id))
             return null;
 
+        PlayableDirector match = null;
         foreach (var target in FindObjectsByType<CutsceneTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (string.Equals(target.TargetId, id, StringComparison.OrdinalIgnoreCase))
-                return target.Director;
+            {
+                if (match != null)
+                {
+                    Debug.LogError($"[CutsceneTarget] ID duplicado '{id}' na cena. A cutscene não será executada até cada alvo ter um ID único.");
+                    return null;
+                }
+                match = target.Director;
+            }
         }
 
-        return null;
+        return match;
     }
 }

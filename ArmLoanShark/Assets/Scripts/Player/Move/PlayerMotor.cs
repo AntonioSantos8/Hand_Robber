@@ -46,8 +46,19 @@ public class PlayerMotor : MonoBehaviour
 
     // Backward state tracking
     private bool _wasWalkingBackward = false;
-    public void LockMove() { CanMove = false; noise.enabled = false; }
-    public void UnlockMove() { CanMove = true; noise.enabled = true; }
+    public void LockMove() { CanMove = false; ResetMovementState(); if (noise != null) noise.enabled = false; }
+    public void UnlockMove() { CanMove = true; if (noise != null) noise.enabled = true; }
+
+    private void ResetMovementState()
+    {
+        IsMoving = false;
+        IsRunning = false;
+        _inputX = 0f;
+        _stepTimer = 0f;
+        HandleBackward(Vector2.zero);
+    }
+
+    void OnDestroy() => _fovTween?.Kill();
     // ── Unity lifecycle ──────────────────────────────────────────────────────
     void Awake()
     {
@@ -56,6 +67,7 @@ public class PlayerMotor : MonoBehaviour
 
     void Update()
     {
+        if (!CanMove) ResetMovementState();
         HandleHeadBob();
         HandleSideTilt();
         HandleFootsteps();
@@ -65,12 +77,13 @@ public class PlayerMotor : MonoBehaviour
 
     public void Move(Vector2 input, bool jump, bool run)
     {
-        if (!CanMove) return;
+        if (!CanMove || !_controller.enabled) return;
+
+        input = Vector2.ClampMagnitude(input, 1f);
 
         CheckGround();
         ApplyGravity(jump);
         ApplyMovement(input, run);
-        HandleBackward(input);
 
         _inputX = input.x;
     }
@@ -98,6 +111,7 @@ public class PlayerMotor : MonoBehaviour
         Vector3 direction = transform.right * input.x + transform.forward * input.y;
 
         IsMoving = IsGrounded && direction.magnitude > 0.1f;
+        HandleBackward(input);
         IsRunning = IsMoving && run && !IsWalkingBackward;
 
         float speed = GetCurrentSpeed(input, run);
@@ -166,6 +180,7 @@ public class PlayerMotor : MonoBehaviour
     /// </summary>
     private void TrySetFov(float target)
     {
+        if (cam == null) return;
         bool shouldBeRunning = Mathf.Approximately(target, settings.sprintFov);
         if (shouldBeRunning == _wasRunning) return;
 
@@ -195,7 +210,7 @@ public class PlayerMotor : MonoBehaviour
 
     private void HandleFootsteps()
     {
-        if (!IsMoving || !IsGrounded)
+        if (!CanMove || Time.timeScale == 0f || !IsMoving || !IsGrounded)
         {
             _stepTimer = 0f;
             return;

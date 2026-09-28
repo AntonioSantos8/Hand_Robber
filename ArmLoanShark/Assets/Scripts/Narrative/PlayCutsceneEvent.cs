@@ -9,6 +9,15 @@ public class PlayCutsceneEvent : NarrativeEvent
     public string directorId;
 
     private Action<PlayableDirector> _onStopped;
+    private PlayableDirector _activeDirector;
+
+    public override void Cancel()
+    {
+        if (_activeDirector != null && _onStopped != null)
+            _activeDirector.stopped -= _onStopped;
+        _activeDirector = null;
+        _onStopped = null;
+    }
 
     public override void Execute(Action onComplete)
     {
@@ -19,18 +28,16 @@ public class PlayCutsceneEvent : NarrativeEvent
             return;
         }
 
-        if (_onStopped != null)
-        {
-            director.stopped -= _onStopped;
-            _onStopped = null;
-        }
+        Cancel();
 
         GameDirector.Instance.SetState(GameState.Cutscene);
 
+        _activeDirector = director;
         _onStopped = stoppedDirector =>
         {
-            director.stopped -= _onStopped;
-            _onStopped = null;
+            if (_activeDirector != stoppedDirector) return;
+            Cancel();
+            if (GameDirector.Instance == null) return;
             GameDirector.Instance.SetState(GameState.Exploring);
             Finish(onComplete);
         };

@@ -17,6 +17,7 @@ public class PuzzleInteractable : MonoBehaviour, IInteractable
     [SerializeField] private GameObject deactivateOnSolve;
 
     private bool _solved = false;
+    public bool IsSolved => _solved;
 
     public string InteractionLabel
     {
@@ -57,4 +58,12 @@ public class PuzzleInteractable : MonoBehaviour, IInteractable
 
     public void OnFocus() { }
     public void OnLoseFocus() { }
+
+    public void RestoreSolved(bool solved)
+    {
+        _solved = solved;
+        if (!solved) return;
+        if (activateOnSolve != null) activateOnSolve.SetActive(true);
+        if (deactivateOnSolve != null) deactivateOnSolve.SetActive(false);
+    }
 }

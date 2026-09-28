@@ -61,4 +61,46 @@ public class Inventory : MonoBehaviour
         => _items.Find(i => i.ItemId == itemId);
 
     public void Clear() => _items.Clear();
+
+    public List<string> CaptureItemIds()
+    {
+        var ids = new List<string>(_items.Count);
+        foreach (var item in _items)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.ItemId))
+                throw new InvalidOperationException("Item no inventário sem ItemId; o jogo não foi salvo.");
+            ids.Add(item.ItemId);
+        }
+        return ids;
+    }
+
+    public void RestoreItemIds(List<string> ids)
+    {
+        if (ids == null) throw new InvalidOperationException("Lista de itens ausente no save.");
+
+        var catalog = new Dictionary<string, ItemSO>(StringComparer.Ordinal);
+        foreach (var item in Resources.FindObjectsOfTypeAll<ItemSO>())
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.ItemId)) continue;
+            if (catalog.TryGetValue(item.ItemId, out var existing) && existing != item)
+                throw new InvalidOperationException($"ItemId duplicado: {item.ItemId}");
+            catalog[item.ItemId] = item;
+        }
+
+        var restored = new List<ItemSO>(ids.Count);
+        foreach (var id in ids)
+        {
+            if (string.IsNullOrWhiteSpace(id) || !catalog.TryGetValue(id, out var item))
+                throw new InvalidOperationException($"Item do save não encontrado: {id}");
+            restored.Add(item);
+        }
+
+        foreach (var item in _items) OnItemRemoved?.Invoke(item);
+        _items.Clear();
+        foreach (var item in restored)
+        {
+            _items.Add(item);
+            OnItemAdded?.Invoke(item);
+        }
+    }
 }

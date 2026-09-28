@@ -6,6 +6,14 @@ public class Door : MonoBehaviour, IInteractable
 {
     [SerializeField] bool isOpen;
     public bool IsOpen => isOpen;
+    public void RestoreOpen(bool open)
+    {
+        currentTween?.Kill();
+        currentTween = null;
+        isOpen = open;
+        if (pivot != null) pivot.localEulerAngles = open ? openRotation : closeRotation;
+        label = SetInteractionText();
+    }
     [SerializeField] private string label = "Colect";
     public bool CanInteract => newCanInteract;
 

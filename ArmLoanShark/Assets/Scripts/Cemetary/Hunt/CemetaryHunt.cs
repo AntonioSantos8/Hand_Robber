@@ -42,6 +42,32 @@ public class CemetaryHunt : MonoBehaviour
     [Header("Jumpscare")]
     [SerializeField] private PlayableDirector jumpscare;
     [SerializeField] private GameObject camToActive;
+    private bool jumpscarePlaying;
+
+    private void Awake()
+    {
+        UnnactiveCamera();
+    }
+
+    private void OnEnable()
+    {
+        if (jumpscare != null) jumpscare.stopped += OnJumpscareStopped;
+    }
+
+    private void OnDisable()
+    {
+        if (jumpscare != null) jumpscare.stopped -= OnJumpscareStopped;
+        jumpscarePlaying = false;
+        UnnactiveCamera();
+    }
+
+    private void OnJumpscareStopped(PlayableDirector director)
+    {
+        if (director != jumpscare) return;
+        jumpscarePlaying = false;
+        UnnactiveCamera();
+    }
+
     private void Start()
     {
         if (agent == null) agent = GetComponent<NavMeshAgent>();
@@ -71,8 +97,11 @@ public class CemetaryHunt : MonoBehaviour
     }
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
+        if (other.CompareTag("Player") && !jumpscarePlaying && jumpscare != null)
         {
+            jumpscarePlaying = true;
+            CameraActive();
+            jumpscare.time = 0;
             jumpscare.Play();
         }
     }
@@ -212,11 +241,11 @@ public class CemetaryHunt : MonoBehaviour
     }
     public void CameraActive()
     {
-        camToActive.SetActive(true);
+        if (camToActive != null) camToActive.SetActive(true);
     }
     public void UnnactiveCamera()
     {
-        camToActive.SetActive(false);
+        if (camToActive != null) camToActive.SetActive(false);
     }
     private void StartWalk()
     {
@@ -261,7 +290,7 @@ public class CemetaryHunt : MonoBehaviour
     {
         while (state == BullyStates.Walk || state == BullyStates.Run)
         {
-            stepSound.Play();
+            if (stepSound != null) stepSound.Play();
             yield return new WaitForSeconds(interval);
         }
     }

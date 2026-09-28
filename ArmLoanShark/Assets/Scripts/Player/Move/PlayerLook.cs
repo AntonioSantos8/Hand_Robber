@@ -16,6 +16,8 @@ public class PlayerLook : MonoBehaviour
     private float _backwardTiltTarget = 0f;
     private Tweener _backwardTiltTween;
 
+    void OnDestroy() => _backwardTiltTween?.Kill();
+
     // ── Public API ───────────────────────────────────────────────────────────
 
     public void LockLook() => CanLook = false;

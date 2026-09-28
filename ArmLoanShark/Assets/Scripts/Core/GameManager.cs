@@ -11,12 +11,20 @@ public class GameManager : MonoBehaviour
         if (instance == null)
         {
             instance = this;
-            DontDestroyOnLoad(gameObject);
         }
         else
         {
             Destroy(gameObject);
         }
     }
-    public PlayerController GetPlayerController() { return playerController; }
+    public PlayerController GetPlayerController()
+    {
+        if (playerController == null) playerController = FindAnyObjectByType<PlayerController>();
+        return playerController;
+    }
+
+    void OnDestroy()
+    {
+        if (instance == this) instance = null;
+    }
 }

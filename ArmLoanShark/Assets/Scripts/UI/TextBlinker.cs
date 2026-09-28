@@ -16,6 +16,13 @@ public class TextBlinker : MonoBehaviour
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
     }
 
+    private void OnDisable()
+    {
+        _blinkTween?.Kill();
+        _blinkTween = null;
+        if (canvasGroup != null) canvasGroup.DOKill();
+    }
+
     private void Start()
     {
         if (autoStart) StartBlinking();

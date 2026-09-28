@@ -34,7 +34,6 @@ public class ChangeSceneEvent : NarrativeEvent
             else
             {
                 targetTransform = obj.transform;
-                OnSceneChanged?.Invoke();
             }
         }
 
@@ -44,7 +43,11 @@ public class ChangeSceneEvent : NarrativeEvent
             return;
         }
 
-        SavePositionManager.SkipPositionLoad = true;
+        if (SceneTransitioner.Instance == null)
+        {
+            Fail(onComplete, "SceneTransitioner não está disponível.");
+            return;
+        }
 
         if (fadeEffect != null)
         {
