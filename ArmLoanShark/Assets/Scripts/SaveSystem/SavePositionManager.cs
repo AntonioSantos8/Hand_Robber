@@ -133,14 +133,18 @@ public class SavePositionManager : MonoBehaviour
 
         try
         {
+            // Escondido numa cova: salva o lugar de saída, senão o load nasce dentro do buraco.
+            var cemetery = FindAnyObjectByType<CemetaryManager>();
+            Vector3 position = cemetery != null && cemetery.IsHiding ? cemetery.ExitPosition : playerTransform.position;
+
             var data = new GameSaveData
             {
                 version = 5,
                 chapterIndex = GameDirector.Instance.ChapterIndex,
                 eventIndex = GameDirector.Instance.EventIndex,
-                posX = playerTransform.position.x,
-                posY = playerTransform.position.y,
-                posZ = playerTransform.position.z,
+                posX = position.x,
+                posY = position.y,
+                posZ = position.z,
                 rotY = playerTransform.eulerAngles.y,
                 lastTargetId = SceneTransitioner.Instance != null ? SceneTransitioner.Instance.LastTargetId : "",
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),

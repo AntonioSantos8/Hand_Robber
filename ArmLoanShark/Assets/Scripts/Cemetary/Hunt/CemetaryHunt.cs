@@ -1,5 +1,6 @@
 using System.Collections;
 using DG.Tweening;
+using PixeLadder.EasyTransition;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Playables;
@@ -14,6 +15,7 @@ public class CemetaryHunt : MonoBehaviour
     private NavMeshAgent agent;
     [SerializeField] private Transform[] patrolPoints;
     private Animator animator;
+    private PlayerController playerController;
 
     [Header("Speeds")]
     [SerializeField] private RecepSO recepSo;
@@ -28,25 +30,67 @@ public class CemetaryHunt : MonoBehaviour
     [SerializeField] private float chaseMemory = 2f;
     [SerializeField] private AudioSource stepSound;
     [SerializeField] private float rotationSpeed = 5f;
+    [Tooltip("De quanto em quanto tempo o monstro recalcula o caminho até o jogador durante a perseguição.")]
+    [SerializeField] private float chaseRepathInterval = 0.2f;
 
     [Header("Patrol")]
     [SerializeField] private float patrolWaitTime = 2f;
+    [Tooltip("Se ficar parado esse tempo sem chegar no ponto de patrulha, desiste e escolhe outro.")]
+    [SerializeField] private float stuckTimeout = 2f;
     [SerializeField] private CemetaryManager cemetaryManager;
     private float chaseTimer = 0f;
     private float idleWaitTimer = 0f;
+    private float repathTimer = 0f;
+    private float stuckTimer = 0f;
     private int currentPointIndex = 0;
     private BullyStates state;
     [Header("Movement Control")]
     public bool canMove = true;
 
+    [Header("Animation")]
+    [SerializeField] private string idleStateName = "Kneeling Idle";
+    [SerializeField] private string walkStateName = "Walking";
+    [SerializeField] private string runStateName = "Running Crawl";
+    [SerializeField] private float animationBlendTime = 0.25f;
+
     [Header("Jumpscare")]
     [SerializeField] private PlayableDirector jumpscare;
     [SerializeField] private GameObject camToActive;
+    [Tooltip("Tempo mínimo entre um jumpscare e outro.")]
+    [SerializeField] private float jumpscareCooldown = 3f;
     private bool jumpscarePlaying;
+    private bool lockedPlayer;
+    private float nextJumpscareTime;
+    private Vector3 startPosition;
+    private Quaternion startRotation;
 
     private void Awake()
     {
+        agent = GetComponent<NavMeshAgent>();
+        animator = FindBodyAnimator();
+        startPosition = transform.position;
+        startRotation = transform.rotation;
+
+        // Quem move o monstro é o NavMeshAgent. Um Rigidbody com física ligada cai com a
+        // gravidade e fica brigando com o agente pela posição.
+        if (TryGetComponent(out Rigidbody body))
+        {
+            body.isKinematic = true;
+            body.useGravity = false;
+        }
+
         UnnactiveCamera();
+    }
+
+    // O objeto raiz tem um Animator vazio (usado só pela Timeline do jumpscare). O Animator
+    // que tem as animações de andar/correr fica no modelo, em um objeto filho.
+    private Animator FindBodyAnimator()
+    {
+        foreach (var candidate in GetComponentsInChildren<Animator>(true))
+        {
+            if (candidate.runtimeAnimatorController != null) return candidate;
+        }
+        return null;
     }
 
     private void OnEnable()
@@ -58,20 +102,32 @@ public class CemetaryHunt : MonoBehaviour
     {
         if (jumpscare != null) jumpscare.stopped -= OnJumpscareStopped;
         jumpscarePlaying = false;
+        UnlockPlayer();
         UnnactiveCamera();
+
+        // O agente perde o caminho e as corrotinas morrem quando o cemitério é desativado.
+        // Volta pro Idle sem espera pra retomar a patrulha quando for reativado.
+        state = BullyStates.Idle;
+        stepRoutine = null;
+        idleWaitTimer = 0f;
+        chaseTimer = 0f;
     }
 
     private void OnJumpscareStopped(PlayableDirector director)
     {
-        if (director != jumpscare) return;
+        if (director != jumpscare || !jumpscarePlaying) return;
         jumpscarePlaying = false;
         UnnactiveCamera();
+        if (!gameObject.activeInHierarchy)
+        {
+            UnlockPlayer();
+            return;
+        }
+        ResetHunt();
     }
 
     private void Start()
     {
-        if (agent == null) agent = GetComponent<NavMeshAgent>();
-        if (animator == null) animator = GetComponentInChildren<Animator>();
         if (patrolPoints.Length == 0)
         {
             canMove = false;
@@ -81,7 +137,7 @@ public class CemetaryHunt : MonoBehaviour
         agent.updateRotation = false;
         agent.speed = recepSo.patrolSpeed;
         currentPointIndex = Random.Range(0, patrolPoints.Length);
-        agent.SetDestination(patrolPoints[currentPointIndex].position);
+        SetDestination(patrolPoints[currentPointIndex].position);
         ChangeState(BullyStates.Walk);
     }
     public void VoltarPatrol()
@@ -89,29 +145,76 @@ public class CemetaryHunt : MonoBehaviour
         if (patrolPoints == null || patrolPoints.Length == 0)
             return;
 
-        agent.isStopped = false;
         agent.speed = recepSo.patrolSpeed;
-        agent.SetDestination(patrolPoints[currentPointIndex].position);
+        SetDestination(patrolPoints[currentPointIndex].position);
 
         ChangeState(BullyStates.Walk, true);
     }
-    private void OnTriggerEnter(Collider other)
+    private void OnTriggerEnter(Collider other) => TryJumpscare(other);
+    private void OnTriggerStay(Collider other) => TryJumpscare(other);
+
+    private void TryJumpscare(Collider other)
     {
-        if (other.CompareTag("Player") && !jumpscarePlaying && jumpscare != null)
-        {
-            jumpscarePlaying = true;
-            CameraActive();
-            jumpscare.time = 0;
-            jumpscare.Play();
-        }
+        if (jumpscarePlaying || jumpscare == null || Time.time < nextJumpscareTime) return;
+        if (!other.CompareTag("Player") || !IsExploring()) return;
+        if (cemetaryManager != null && cemetaryManager.IsHiding) return;
+
+        jumpscarePlaying = true;
+        Halt();
+        LockPlayer();
+        CameraActive();
+        jumpscare.time = 0;
+        jumpscare.Play();
     }
+
+    // Depois do susto: jogador volta pro spawn do cemitério e o monstro pro lugar onde começou.
+    private void ResetHunt()
+    {
+        Transform spawn = resetSceneEvent != null ? SceneTransitionTarget.FindById(resetSceneEvent.destinationId) : null;
+        if (spawn != null && SceneTransitioner.Instance != null)
+            SceneTransitioner.Instance.TeleportPlayer(spawn);
+        else
+            Debug.LogWarning("[CemetaryHunt] Spawn de reset não encontrado; o jogador não foi reposicionado.");
+
+        if (agent.isOnNavMesh) agent.Warp(startPosition);
+        transform.rotation = startRotation;
+        chaseTimer = 0f;
+        nextJumpscareTime = Time.time + jumpscareCooldown;
+
+        UnlockPlayer();
+        VoltarPatrol();
+    }
+
+    private void LockPlayer()
+    {
+        if (GameDirector.Instance == null) return;
+        GameDirector.Instance.SetState(GameState.Cutscene);
+        lockedPlayer = true;
+    }
+
+    private void UnlockPlayer()
+    {
+        if (!lockedPlayer) return;
+        lockedPlayer = false;
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Cutscene)
+            GameDirector.Instance.SetState(GameState.Exploring);
+    }
+
+    // O monstro só caça enquanto o jogador está no controle (não em diálogo, cutscene, pause...).
+    private bool IsExploring()
+    {
+        return GameDirector.Instance == null || GameDirector.Instance.CurrentState == GameState.Exploring;
+    }
+
     private void Update()
     {
-        if (playerT == null || !canMove || patrolPoints.Length == 0)
+        if (playerT == null || !canMove || patrolPoints.Length == 0 || jumpscarePlaying || !IsExploring())
         {
-            if (agent.hasPath) agent.isStopped = true;
+            Halt();
             return;
         }
+
+        if (!agent.isOnNavMesh) return;
 
         HandleChaseDetection();
 
@@ -120,17 +223,17 @@ public class CemetaryHunt : MonoBehaviour
             chaseTimer -= Time.deltaTime;
         }
 
-        if (chaseTimer > 0f && !cemetaryManager.IsHiding)
+        bool isHiding = cemetaryManager != null && cemetaryManager.IsHiding;
+        if (chaseTimer > 0f && !isHiding)
         {
-            FollowPlayer(recepSo.runSpeed);
+            FollowPlayer();
         }
         else
         {
             if (state == BullyStates.Run)
             {
-                agent.speed = recepSo.patrolSpeed;
                 currentPointIndex = GetNearestPointIndex();
-                agent.SetDestination(patrolPoints[currentPointIndex].position);
+                SetDestination(patrolPoints[currentPointIndex].position);
                 ChangeState(BullyStates.Walk);
             }
             HandlePatrolLogic();
@@ -139,10 +242,19 @@ public class CemetaryHunt : MonoBehaviour
         HandleRotation();
     }
 
+    // Para o monstro no lugar. Com a espera zerada, ele retoma a patrulha assim que puder andar de novo.
+    private void Halt()
+    {
+        chaseTimer = 0f;
+        idleWaitTimer = 0f;
+        if (state != BullyStates.Idle) ChangeState(BullyStates.Idle);
+        else SetStopped(true);
+    }
+
     private void HandleChaseDetection()
     {
         float distanceToPlayer = Vector3.Distance(transform.position, playerT.position);
-        bool isPlayerRunning = GameManager.Instance.GetPlayerController().IsRunning;
+        bool isPlayerRunning = IsPlayerRunning();
 
         if ((isPlayerRunning && distanceToPlayer <= runHearDistance) ||
             (!isPlayerRunning && distanceToPlayer <= walkHearDistance))
@@ -151,12 +263,25 @@ public class CemetaryHunt : MonoBehaviour
         }
     }
 
+    private bool IsPlayerRunning()
+    {
+        if (playerController == null && GameManager.Instance != null)
+            playerController = GameManager.Instance.GetPlayerController();
+        return playerController != null && playerController.IsRunning;
+    }
+
     private void HandlePatrolLogic()
     {
         if (state == BullyStates.Walk)
         {
-            if (!agent.pathPending && agent.remainingDistance < 0.5f)
+            bool arrived = !agent.pathPending && agent.remainingDistance < 0.5f;
+
+            bool moving = agent.pathPending || agent.velocity.sqrMagnitude > 0.01f;
+            stuckTimer = moving ? 0f : stuckTimer + Time.deltaTime;
+
+            if (arrived || stuckTimer > stuckTimeout)
             {
+                stuckTimer = 0f;
                 ChangeState(BullyStates.Idle);
                 idleWaitTimer = patrolWaitTime;
             }
@@ -176,7 +301,7 @@ public class CemetaryHunt : MonoBehaviour
         if (patrolPoints.Length <= 1)
         {
             if (patrolPoints.Length == 1)
-                agent.SetDestination(patrolPoints[0].position);
+                SetDestination(patrolPoints[0].position);
             ChangeState(BullyStates.Walk);
             return;
         }
@@ -188,25 +313,42 @@ public class CemetaryHunt : MonoBehaviour
         } while (newIndex == currentPointIndex);
 
         currentPointIndex = newIndex;
-        agent.SetDestination(patrolPoints[currentPointIndex].position);
+        SetDestination(patrolPoints[currentPointIndex].position);
         ChangeState(BullyStates.Walk);
     }
 
     private void HandleRotation()
     {
-        if (state == BullyStates.Idle || !agent.hasPath || (agent.pathPending && state != BullyStates.Run)) return;
+        if (state == BullyStates.Idle || !agent.hasPath) return;
 
-        Vector3 targetPosition = state == BullyStates.Run ? playerT.position : agent.steeringTarget;
-        RotateTowards(targetPosition);
+        // Olha pra onde está andando (próxima curva do caminho), não através das paredes.
+        RotateTowards(agent.steeringTarget);
     }
 
-    private void FollowPlayer(float speed)
+    private void FollowPlayer()
     {
-        if (!canMove) return;
-        ChangeState(BullyStates.Run);
-        agent.speed = speed;
-        agent.isStopped = false;
-        agent.SetDestination(playerT.position);
+        if (state != BullyStates.Run)
+        {
+            ChangeState(BullyStates.Run);
+            repathTimer = 0f;
+        }
+
+        // Pedir um caminho novo todo frame cancela o cálculo anterior antes de terminar,
+        // e o monstro trava quando o caminho é longo ou o jogador está num lugar inalcançável.
+        repathTimer -= Time.deltaTime;
+        if (repathTimer > 0f) return;
+        repathTimer = chaseRepathInterval;
+        SetDestination(playerT.position);
+    }
+
+    private void SetDestination(Vector3 position)
+    {
+        if (agent.isOnNavMesh) agent.SetDestination(position);
+    }
+
+    private void SetStopped(bool stopped)
+    {
+        if (agent.isOnNavMesh) agent.isStopped = stopped;
     }
 
     private void RotateTowards(Vector3 target)
@@ -249,10 +391,10 @@ public class CemetaryHunt : MonoBehaviour
     }
     private void StartWalk()
     {
-        ResetTriggers();
-        animator.SetTrigger("Walk");
+        PlayAnimation("Walk", walkStateName);
         agent.speed = recepSo.patrolSpeed;
-        agent.isStopped = false;
+        SetStopped(false);
+        stuckTimer = 0f;
 
         if (stepRoutine != null) StopCoroutine(stepRoutine);
         stepRoutine = StartCoroutine(StepLoop(stepIntervalWalk));
@@ -261,10 +403,9 @@ public class CemetaryHunt : MonoBehaviour
 
     private void StartRun()
     {
-        ResetTriggers();
-        animator.SetTrigger("Run");
+        PlayAnimation("Run", runStateName);
         agent.speed = recepSo.runSpeed;
-        agent.isStopped = false;
+        SetStopped(false);
 
         if (stepRoutine != null) StopCoroutine(stepRoutine);
         stepRoutine = StartCoroutine(StepLoop(stepIntervalRun));
@@ -273,12 +414,25 @@ public class CemetaryHunt : MonoBehaviour
 
     private void StartIdle()
     {
-        ResetTriggers();
-        animator.SetTrigger("Idle");
-        agent.isStopped = true;
+        PlayAnimation("Idle", idleStateName);
+        SetStopped(true);
+        if (agent.isOnNavMesh) agent.velocity = Vector3.zero;
         if (stepRoutine != null) StopCoroutine(stepRoutine);
     }
 
+    // Vai direto pro estado da animação. O Animator Controller não tem transição de
+    // Idle -> Run, então só com triggers o monstro perseguia na pose de parado.
+    private void PlayAnimation(string trigger, string stateName)
+    {
+        if (animator == null) return;
+        ResetTriggers();
+
+        int stateHash = Animator.StringToHash(stateName);
+        if (animator.HasState(0, stateHash))
+            animator.CrossFadeInFixedTime(stateHash, animationBlendTime);
+        else
+            animator.SetTrigger(trigger);
+    }
 
     private void ResetTriggers()
     {
