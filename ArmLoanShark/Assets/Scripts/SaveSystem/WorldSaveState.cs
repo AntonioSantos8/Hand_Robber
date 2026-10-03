@@ -60,12 +60,30 @@ public static class WorldSaveState
         }
     }
 
+    // Raízes marcadas com ExcludeFromSave (UI montada por código, como o menu de pause).
+    private static List<Transform> ExcludedRoots()
+    {
+        var roots = new List<Transform>();
+        foreach (var marker in UnityEngine.Object.FindObjectsByType<ExcludeFromSave>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            roots.Add(marker.transform);
+        return roots;
+    }
+
+    private static bool IsExcluded(Transform transform, List<Transform> excluded)
+    {
+        foreach (var root in excluded)
+            if (transform.IsChildOf(root)) return true;
+        return false;
+    }
+
     public static Dictionary<string, bool> CaptureObjectBaseline()
     {
         var baseline = new Dictionary<string, bool>();
+        var excluded = ExcludedRoots();
         foreach (var transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!transform.gameObject.scene.IsValid() || !transform.gameObject.scene.isLoaded) continue;
+            if (IsExcluded(transform, excluded)) continue;
             if (transform.GetComponent<CinemachineCamera>() != null) continue;
             baseline[Id(transform)] = transform.gameObject.activeSelf;
         }
@@ -76,9 +94,11 @@ public static class WorldSaveState
     {
         var changed = new List<SavedBoolState>();
         if (baseline == null) return changed;
+        var excluded = ExcludedRoots();
         foreach (var transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!transform.gameObject.scene.IsValid() || !transform.gameObject.scene.isLoaded) continue;
+            if (IsExcluded(transform, excluded)) continue;
             if (transform.GetComponent<CinemachineCamera>() != null) continue;
             string id = Id(transform);
             if (baseline.TryGetValue(id, out bool initial) && initial != transform.gameObject.activeSelf)
@@ -94,9 +114,12 @@ public static class WorldSaveState
         foreach (var state in states)
             if (state != null && !string.IsNullOrEmpty(state.id)) lookup[state.id] = state.value;
 
+        // Saves antigos podem ter o menu de pause gravado como ligado; isso é ignorado aqui.
+        var excluded = ExcludedRoots();
         foreach (var transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!transform.gameObject.scene.IsValid() || !transform.gameObject.scene.isLoaded) continue;
+            if (IsExcluded(transform, excluded)) continue;
             string id = Id(transform);
             if (!baseline.TryGetValue(id, out bool active)) continue;
             if (lookup.TryGetValue(id, out bool changed)) active = changed;

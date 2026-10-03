@@ -29,6 +29,11 @@ public class CemetaryHunt : MonoBehaviour
     [SerializeField] private float walkHearDistance = 1f;
     [SerializeField] private float chaseMemory = 2f;
     [SerializeField] private AudioSource stepSound;
+    [Tooltip("Respiração em loop. Vazio = respiração gerada por código.")]
+    [SerializeField] private AudioClip breathClip;
+    [SerializeField, Range(0f, 1f)] private float breathVolume = 0.8f;
+    private AudioSource stepSource;
+    private AudioSource breathSource;
     [SerializeField] private float rotationSpeed = 5f;
     [Tooltip("De quanto em quanto tempo o monstro recalcula o caminho até o jogador durante a perseguição.")]
     [SerializeField] private float chaseRepathInterval = 0.2f;
@@ -88,7 +93,56 @@ public class CemetaryHunt : MonoBehaviour
             body.useGravity = false;
         }
 
+        // Fontes de som 3D na altura da cabeça: passos e a respiração em loop.
+        stepSource = CreateSource("StepAudio", loop: false, height: 0.3f);
+        breathSource = CreateSource("BreathAudio", loop: true, height: 1.4f);
+        breathSource.clip = breathClip != null ? breathClip : ProceduralSounds.MonsterBreath();
+        breathSource.volume = breathVolume;
+        breathSource.time = Random.Range(0f, breathSource.clip.length);
+        breathSource.Play();
+
         UnnactiveCamera();
+    }
+
+    private AudioSource CreateSource(string name, bool loop, float height)
+    {
+        var holder = new GameObject(name).transform;
+        holder.SetParent(transform, false);
+        holder.localPosition = Vector3.up * height;
+
+        var source = holder.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = loop;
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 2f;
+        source.maxDistance = 30f;
+        source.dopplerLevel = 0f;
+        return source;
+    }
+
+    private void PlayStep()
+    {
+        stepSource.pitch = Random.Range(0.85f, 1.05f);
+        stepSource.PlayOneShot(ProceduralSounds.MonsterStep(), state == BullyStates.Run ? 1f : 0.7f);
+    }
+
+    // Respira mais rápido e mais alto correndo, mais devagar parado; para junto com o pause.
+    private void UpdateBreath()
+    {
+        if (breathSource == null) return;
+
+        if (Time.timeScale == 0f)
+        {
+            if (breathSource.isPlaying) breathSource.Pause();
+            return;
+        }
+        if (!breathSource.isPlaying) breathSource.UnPause();
+
+        float pitch = state == BullyStates.Run ? 1.2f : state == BullyStates.Idle ? 0.9f : 1f;
+        float volume = breathVolume * (state == BullyStates.Run ? 1f : state == BullyStates.Idle ? 0.7f : 0.85f);
+        breathSource.pitch = Mathf.MoveTowards(breathSource.pitch, pitch, Time.deltaTime * 0.5f);
+        breathSource.volume = Mathf.MoveTowards(breathSource.volume, volume, Time.deltaTime * 0.5f);
     }
 
     // O objeto raiz tem um Animator vazio (usado só pela Timeline do jumpscare). O Animator
@@ -104,6 +158,7 @@ public class CemetaryHunt : MonoBehaviour
 
     private void OnEnable()
     {
+        if (breathSource != null && !breathSource.isPlaying) breathSource.Play();
         if (jumpscare != null) jumpscare.stopped += OnJumpscareStopped;
     }
 
@@ -224,6 +279,8 @@ public class CemetaryHunt : MonoBehaviour
 
     private void Update()
     {
+        UpdateBreath();
+
         if (playerT == null || !canMove || patrolPoints.Length == 0 || jumpscarePlaying || !IsExploring())
         {
             Halt();
@@ -494,7 +551,8 @@ public class CemetaryHunt : MonoBehaviour
     {
         while (state == BullyStates.Walk || state == BullyStates.Run)
         {
-            if (stepSound != null) stepSound.Play();
+            if (stepSound != null && stepSound.clip != null) stepSound.Play();
+            else PlayStep();
             yield return new WaitForSeconds(interval);
         }
     }

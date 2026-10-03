@@ -15,8 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 1
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Agiotas
-    Text: "Voc\xEA concluiu seu trabalho, agora morra."
+  - SpeakerName: Jonas
+    Text: "Three arms! Hahaha! I told you he would make it!"
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: Leandro
+    Text: "Including the one that wanted to fly. Just as I asked."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: James
+    Text: "You've done your job, Perez. Now die."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

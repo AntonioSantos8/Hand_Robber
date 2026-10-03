@@ -27,8 +27,9 @@ public class PlayerLook : MonoBehaviour
     {
         if (!CanLook) return;
 
-        float mouseX = input.x * settings.mouseSensitivity;
-        float mouseY = input.y * settings.mouseSensitivity;
+        float sensitivity = settings.mouseSensitivity * GameOptions.MouseSensitivity;
+        float mouseX = input.x * sensitivity;
+        float mouseY = input.y * sensitivity * (GameOptions.InvertY ? -1f : 1f);
 
         _xRotation -= mouseY;
         _xRotation = Mathf.Clamp(_xRotation, -10f, 90f);

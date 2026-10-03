@@ -16,7 +16,21 @@ MonoBehaviour:
   TypingSpeedOverride: 30
   Lines:
   - SpeakerName: James
-    Text: Iae fei ta tirando
+    Text: "Let's be clear, Perez. Money stopped interesting me a long time ago."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: James
+    Text: "I want an arm. A worker's arm. Strong, the kind that built this city."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: James
+    Text: "The old graves are full of them. Don't make me come looking for you."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

@@ -15,15 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 1
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Gamer
-    Text: Ola tudo bem, eu sou o gamer.
+  - SpeakerName: Jonas
+    Text: "Look who finally made it! David, my friend! Come in, come in!"
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Gamer
-    Text: Na real, sou faker.
+  - SpeakerName: James
+    Text: "You're late, Perez. We don't like waiting. Almost as much as we don't like debts."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: Leandro
+    Text: "Sit down. Each of us has something to ask of you. Talk to us."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

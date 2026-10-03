@@ -16,14 +16,21 @@ MonoBehaviour:
   TypingSpeedOverride: 30
   Lines:
   - SpeakerName: David
-    Text: Ugh, i can't sleep...
+    Text: "3:17 AM... again."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
   - SpeakerName: David
-    Text: I think i gonna wake up and drink some water.
+    Text: "Every time I close my eyes I hear footsteps behind me. Just like back then."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: David
+    Text: "Even the cat won't come near me tonight. I need some water."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

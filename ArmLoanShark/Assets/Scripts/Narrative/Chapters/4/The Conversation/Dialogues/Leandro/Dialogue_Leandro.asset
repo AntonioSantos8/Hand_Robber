@@ -16,7 +16,21 @@ MonoBehaviour:
   TypingSpeedOverride: 30
   Lines:
   - SpeakerName: Leandro
-    Text: Sou leandro
+    Text: "My request is simple. I want the most valuable arm of all."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: Leandro
+    Text: "The arm of someone who still has a dream. Someone who wanted to fly."
+    VoiceClip: {fileID: 0}
+    AutoAdvanceDelay: 0
+    OnLineStart:
+      m_PersistentCalls:
+        m_Calls: []
+  - SpeakerName: Leandro
+    Text: "You'll understand when the time comes, David."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

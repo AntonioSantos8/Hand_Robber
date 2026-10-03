@@ -61,7 +61,7 @@ namespace PixeLadder.EasyTransition
         private void Initialize()
         {
             // Create a dedicated, persistent canvas for the transition UI.
-            GameObject canvasGO = new GameObject("TransitionCanvas");
+            GameObject canvasGO = new GameObject("TransitionCanvas", typeof(ExcludeFromSave));
             canvasGO.transform.SetParent(this.transform);
 
             var transitionCanvas = canvasGO.AddComponent<Canvas>();

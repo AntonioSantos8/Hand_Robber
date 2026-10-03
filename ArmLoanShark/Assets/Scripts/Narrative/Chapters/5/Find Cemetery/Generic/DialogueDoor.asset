@@ -15,22 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 0
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Me
-    Text: Okay, its time...
+  - SpeakerName: David
+    Text: "Okay... it's time."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: I need to get right on working on those arms!
+  - SpeakerName: David
+    Text: "Two arms from the graves, bring them to the JJL, and this is over."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: If I don't do this, bad things will happen.
+  - SpeakerName: David
+    Text: "But Leandro wanted three... where am I supposed to find the third one?"
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

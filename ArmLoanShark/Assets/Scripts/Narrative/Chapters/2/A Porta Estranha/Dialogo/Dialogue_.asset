@@ -15,22 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 1
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Me
-    Text: OKAY, thats strange.
+  - SpeakerName: David
+    Text: "Okay... that's not right."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: I just went back to my room through another door?
+  - SpeakerName: David
+    Text: "I walked out that door and ended up back in my own room?"
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: What if i try again...
+  - SpeakerName: David
+    Text: "Breathe, David. You haven't slept in days. Try again."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

@@ -15,22 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 1
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Me
-    Text: Oh i find that shit!
+  - SpeakerName: David
+    Text: "S\xE3o Jos\xE9 Municipal Cemetery... the old graves on the north side."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: Now i can steal those arms!
+  - SpeakerName: David
+    Text: "Nobody has visited them in years. Nobody will miss an arm or two."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: '*Press SPACE to exit PC*'
+  - SpeakerName: 
+    Text: "*Press SPACE to exit the PC*"
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

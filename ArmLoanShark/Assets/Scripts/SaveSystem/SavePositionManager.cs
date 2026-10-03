@@ -193,8 +193,15 @@ public class SavePositionManager : MonoBehaviour
     // Tira a foto da miniatura antes de mostrar "Salvando...", pra o texto não sair na foto.
     private IEnumerator SaveFeedbackRoutine()
     {
+        // Salvando pelo menu de pause: some com ele no frame da foto.
+        var pause = PauseMenuUI.Instance;
+        bool hidePause = pause != null && pause.IsOpen;
+        if (hidePause) pause.SetHiddenForCapture(true);
+
         yield return new WaitForEndOfFrame();
         CaptureThumbnail();
+
+        if (hidePause && pause != null) pause.SetHiddenForCapture(false);
         yield return FeedbackRoutine("Salvando...", "Jogo salvo!");
     }
 

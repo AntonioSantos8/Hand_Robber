@@ -63,6 +63,12 @@ public class PlayerMotor : MonoBehaviour
     void Awake()
     {
         _controller = GetComponent<CharacterController>();
+        if (footstepSource == null)
+        {
+            footstepSource = gameObject.AddComponent<AudioSource>();
+            footstepSource.playOnAwake = false;
+            footstepSource.spatialBlend = 0f;
+        }
     }
 
     void Update()
@@ -221,9 +227,10 @@ public class PlayerMotor : MonoBehaviour
 
         if (_stepTimer <= 0f)
         {
-            if (footstepSource == null || footstepClip == null) return;
-            footstepSource.pitch = IsRunning ? 1.1f : 1.0f;
-            footstepSource.PlayOneShot(footstepClip);
+            // Sem clip no Inspector, usa um passo gerado por código (algumas variações).
+            var clip = footstepClip != null ? footstepClip : ProceduralSounds.PlayerStep();
+            footstepSource.pitch = (IsRunning ? 1.1f : 1.0f) * Random.Range(0.94f, 1.06f);
+            footstepSource.PlayOneShot(clip, IsRunning ? 0.85f : 0.55f);
             _stepTimer = 1f / stepRate;
         }
     }

@@ -15,22 +15,22 @@ MonoBehaviour:
   RequireInputToAdvance: 1
   TypingSpeedOverride: 30
   Lines:
-  - SpeakerName: Me
-    Text: ...
+  - SpeakerName: David
+    Text: "..."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: Thats strange. I don't remenber putting this here.
+  - SpeakerName: David
+    Text: "This wasn't here when I went to bed. Nobody else has a key to this place."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
       m_PersistentCalls:
         m_Calls: []
-  - SpeakerName: Me
-    Text: But i will do what it says, i don't have nothing to loose by the way.
+  - SpeakerName: David
+    Text: "Whoever left it knows where I live. If this is about the money... I don't have a choice."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:
