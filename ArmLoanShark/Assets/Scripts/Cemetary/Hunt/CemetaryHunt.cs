@@ -38,6 +38,15 @@ public class CemetaryHunt : MonoBehaviour
     [Tooltip("Se ficar parado esse tempo sem chegar no ponto de patrulha, desiste e escolhe outro.")]
     [SerializeField] private float stuckTimeout = 2f;
     [SerializeField] private CemetaryManager cemetaryManager;
+
+    [Header("Hiding")]
+    [Tooltip("Se o monstro estiver perseguindo e a essa distância ou menos quando o jogador entra na cova, ele viu.")]
+    [SerializeField] private float seeHideDistance = 15f;
+    [Tooltip("Distância da cova em que o monstro arranca o jogador de dentro.")]
+    [SerializeField] private float pullDistance = 2.5f;
+    private bool wasHiding;
+    private bool sawPlayerHide;
+
     private float chaseTimer = 0f;
     private float idleWaitTimer = 0f;
     private float repathTimer = 0f;
@@ -111,6 +120,8 @@ public class CemetaryHunt : MonoBehaviour
         stepRoutine = null;
         idleWaitTimer = 0f;
         chaseTimer = 0f;
+        wasHiding = false;
+        sawPlayerHide = false;
     }
 
     private void OnJumpscareStopped(PlayableDirector director)
@@ -159,6 +170,11 @@ public class CemetaryHunt : MonoBehaviour
         if (!other.CompareTag("Player") || !IsExploring()) return;
         if (cemetaryManager != null && cemetaryManager.IsHiding) return;
 
+        StartJumpscare();
+    }
+
+    private void StartJumpscare()
+    {
         jumpscarePlaying = true;
         Halt();
         LockPlayer();
@@ -224,7 +240,24 @@ public class CemetaryHunt : MonoBehaviour
         }
 
         bool isHiding = cemetaryManager != null && cemetaryManager.IsHiding;
-        if (chaseTimer > 0f && !isHiding)
+        if (isHiding && !wasHiding)
+            sawPlayerHide = state == BullyStates.Run && DistanceToPlayer() <= seeHideDistance;
+        if (!isHiding) sawPlayerHide = false;
+        wasHiding = isHiding;
+
+        if (isHiding && sawPlayerHide)
+        {
+            // Viu o jogador entrar: vai até a cova e arranca ele de lá.
+            FollowPlayer();
+            if (ReachedHidingSpot())
+            {
+                sawPlayerHide = false;
+                cemetaryManager.Leave();
+                if (jumpscare != null) StartJumpscare();
+                return;
+            }
+        }
+        else if (chaseTimer > 0f && !isHiding)
         {
             FollowPlayer();
         }
@@ -251,9 +284,26 @@ public class CemetaryHunt : MonoBehaviour
         else SetStopped(true);
     }
 
+    private float DistanceToPlayer()
+    {
+        return Vector3.Distance(transform.position, playerT.position);
+    }
+
+    // Chegou na cova: perto o bastante, ou no ponto mais próximo que o NavMesh deixa chegar.
+    private bool ReachedHidingSpot()
+    {
+        Vector3 toPlayer = playerT.position - transform.position;
+        toPlayer.y = 0f;
+        float distance = toPlayer.magnitude;
+        if (distance <= pullDistance) return true;
+
+        bool arrived = !agent.pathPending && agent.hasPath && agent.remainingDistance <= agent.stoppingDistance + 0.5f;
+        return arrived && distance <= pullDistance * 3f;
+    }
+
     private void HandleChaseDetection()
     {
-        float distanceToPlayer = Vector3.Distance(transform.position, playerT.position);
+        float distanceToPlayer = DistanceToPlayer();
         bool isPlayerRunning = IsPlayerRunning();
 
         if ((isPlayerRunning && distanceToPlayer <= runHearDistance) ||

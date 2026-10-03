@@ -12,7 +12,10 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     [SerializeField] private bool advanceOnCollect = true;
 
     private bool _collected;
+    private Vector3 _baseScale;
     public bool IsCollected => _collected;
+
+    private void Awake() => _baseScale = transform.localScale;
 
     public string InteractionLabel => $"{label} {item?.DisplayName}";
     public bool CanInteract => !_collected;
@@ -35,12 +38,13 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
 
     public void OnFocus()
     {
-        transform.DOScale(Vector3.one * 1.05f, 0.15f).SetEase(Ease.OutBack);
+        // Relativo à escala original: com Vector3.one, um objeto escalado encolhia ao ser focado.
+        transform.DOScale(_baseScale * 1.05f, 0.15f).SetEase(Ease.OutBack);
     }
 
     public void OnLoseFocus()
     {
-        transform.DOScale(Vector3.one, 0.15f).SetEase(Ease.OutQuad);
+        transform.DOScale(_baseScale, 0.15f).SetEase(Ease.OutQuad);
     }
 
     public void RestoreCollected(bool collected)

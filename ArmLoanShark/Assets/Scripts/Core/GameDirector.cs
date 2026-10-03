@@ -132,6 +132,17 @@ public class GameDirector : MonoBehaviour
             Debug.LogWarning("[GameDirector] Nenhum capítulo configurado para carregar.");
             return;
         }
+
+        // Save feito depois do último capítulo: a narrativa já acabou. Sem isso o load voltava pro
+        // último evento e repetia ele (ex.: a cutscene do portão tocando na sala dos agiotas).
+        if (chapterIndex >= chapters.Count)
+        {
+            _chapterIndex = chapters.Count;
+            _eventIndex = 0;
+            _isProcessing = false;
+            return;
+        }
+
         _chapterIndex = Mathf.Clamp(chapterIndex, 0, chapters.Count - 1);
 
         var chapter = CurrentChapter;
@@ -189,6 +200,8 @@ public class GameDirector : MonoBehaviour
 
     private void LoadNextChapter()
     {
+        if (_chapterIndex >= chapters.Count) return;
+
         _chapterIndex++;
         if (_chapterIndex >= chapters.Count)
         {

@@ -27,6 +27,11 @@ public class GameSaveData
     public List<SavedBoolState> changedObjects;
     public List<SavedBoolState> cemeteryFound;
     public List<SavedBoolState> pcPoweredOn;
+
+    // Só pra tela de slots do menu (opcionais: saves antigos ficam com os valores padrão).
+    public string chapterName;
+    public string locationName;
+    public float playTimeSeconds;
 }
 
 [Serializable]
@@ -47,7 +52,11 @@ public class SavePositionManager : MonoBehaviour
     [SerializeField] private float autoSaveInterval = 60f;
 
     private string _savePathOverride;
-    private string SaveFilePath => _savePathOverride ?? Path.Combine(Application.persistentDataPath, "savegame.json");
+    private string SaveFilePath => _savePathOverride ?? SaveSlots.PathFor(SaveSlots.Current);
+    private string ThumbnailPath => _savePathOverride != null ? Path.ChangeExtension(_savePathOverride, ".jpg") : SaveSlots.ThumbnailFor(SaveSlots.Current);
+    private float _playTimeBase;
+    private float _sessionStart;
+    private float PlayTime => _playTimeBase + (Time.time - _sessionStart);
     private bool _autoStartSuppressed;
     private bool _preserveFailedSave;
     private bool _restartPending;
@@ -97,6 +106,7 @@ public class SavePositionManager : MonoBehaviour
 
     void Start()
     {
+        _sessionStart = Time.time;
         if (SkipPositionLoad)
             SkipPositionLoad = false;
         else if (HasSave())
@@ -130,6 +140,8 @@ public class SavePositionManager : MonoBehaviour
     public void SaveGame()
     {
         if (_preserveFailedSave || playerTransform == null || GameDirector.Instance == null || Inventory.Instance == null) return;
+        // Morto (caído no chão): fica valendo o último save de antes.
+        if (GameDirector.Instance.CurrentState == GameState.GameOver) return;
 
         try
         {
@@ -155,7 +167,10 @@ public class SavePositionManager : MonoBehaviour
                 usedDialogues = WorldSaveState.Capture<DialogueTriggerInteractable>(d => d.IsUsed),
                 changedObjects = WorldSaveState.CaptureChangedObjects(_objectBaseline),
                 cemeteryFound = WorldSaveState.Capture<PcBrowserUI>(b => b.IsCemeteryFound),
-                pcPoweredOn = WorldSaveState.Capture<PcController>(p => p.IsPoweredOn)
+                pcPoweredOn = WorldSaveState.Capture<PcController>(p => p.IsPoweredOn),
+                chapterName = CurrentChapterName(),
+                locationName = CurrentLocationName(),
+                playTimeSeconds = PlayTime
             };
             string tempPath = SaveFilePath + ".tmp";
             File.WriteAllText(tempPath, JsonUtility.ToJson(data, true));
@@ -166,12 +181,87 @@ public class SavePositionManager : MonoBehaviour
             if (isActiveAndEnabled)
             {
                 CancelFeedback();
-                _feedbackCoroutine = StartCoroutine(FeedbackRoutine("Salvando...", "Jogo salvo!"));
+                _feedbackCoroutine = StartCoroutine(SaveFeedbackRoutine());
             }
         }
         catch (Exception ex)
         {
             Debug.LogError($"[Save] Erro ao salvar: {ex.Message}");
+        }
+    }
+
+    // Tira a foto da miniatura antes de mostrar "Salvando...", pra o texto não sair na foto.
+    private IEnumerator SaveFeedbackRoutine()
+    {
+        yield return new WaitForEndOfFrame();
+        CaptureThumbnail();
+        yield return FeedbackRoutine("Salvando...", "Jogo salvo!");
+    }
+
+    private void CaptureThumbnail()
+    {
+        Texture2D screen = null;
+        RenderTexture small = null;
+        Texture2D thumbnail = null;
+        try
+        {
+            screen = ScreenCapture.CaptureScreenshotAsTexture();
+            small = RenderTexture.GetTemporary(384, 216, 0);
+            Graphics.Blit(screen, small);
+
+            var previous = RenderTexture.active;
+            RenderTexture.active = small;
+            thumbnail = new Texture2D(384, 216, TextureFormat.RGB24, false);
+            thumbnail.ReadPixels(new Rect(0, 0, 384, 216), 0, 0);
+            thumbnail.Apply();
+            RenderTexture.active = previous;
+
+            File.WriteAllBytes(ThumbnailPath, thumbnail.EncodeToJPG(80));
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[Save] Não deu pra salvar a miniatura: {ex.Message}");
+        }
+        finally
+        {
+            if (screen != null) Destroy(screen);
+            if (thumbnail != null) Destroy(thumbnail);
+            if (small != null) RenderTexture.ReleaseTemporary(small);
+        }
+    }
+
+    private static string CurrentChapterName()
+    {
+        var director = GameDirector.Instance;
+        if (director == null || director.Chapters == null) return "";
+        if (director.CurrentChapter != null) return director.CurrentChapter.ChapterName;
+        return director.ChapterIndex >= director.Chapters.Count ? "The End" : "";
+    }
+
+    // Nome bonito da "cena" (raiz ativa) onde o jogador está.
+    private static string CurrentLocationName()
+    {
+        string root = null;
+        if (SceneTransitioner.Instance != null)
+        {
+            if (SceneTransitioner.Instance.ActiveSceneRoot != null)
+                root = SceneTransitioner.Instance.ActiveSceneRoot.name;
+            else
+            {
+                var target = SceneTransitionTarget.FindById(SceneTransitioner.Instance.LastTargetId);
+                var section = target != null ? target.GetComponent<SceneTransitionTarget>() : null;
+                if (section != null && section.SceneRoot != null) root = section.SceneRoot.name;
+            }
+        }
+
+        switch (root)
+        {
+            case "Cemiterio": return "Cemetery";
+            case "Reuniao": return "Meeting Room";
+            case "Room": return "Bedroom";
+            case "Corridor": return "Corridor";
+            case null: return "";
+            default: return root;
         }
     }
 
@@ -232,9 +322,24 @@ public class SavePositionManager : MonoBehaviour
                     WorldSaveState.Restore<PcController>(data.pcPoweredOn, (p, value) => p.RestorePoweredOn(value));
             }
 
-            GameDirector.Instance?.LoadSavedState(data.chapterIndex, data.eventIndex);
+            int chapterIndex = data.chapterIndex;
+            int eventIndex = data.eventIndex;
 
-            Debug.Log($"[Save] Jogo carregado — cap.{data.chapterIndex} evt.{data.eventIndex}");
+            // Braço já cortado: o capítulo do cemitério acabou, então começa do próximo em vez de
+            // repetir a cutscene do portão.
+            var armQuest = FindAnyObjectByType<ArmQuest>();
+            if (armQuest != null && armQuest.IsChapterFinished(chapterIndex))
+            {
+                chapterIndex++;
+                eventIndex = 0;
+            }
+
+            GameDirector.Instance?.LoadSavedState(chapterIndex, eventIndex);
+
+            _playTimeBase = data.playTimeSeconds;
+            _sessionStart = Time.time;
+
+            Debug.Log($"[Save] Jogo carregado — cap.{chapterIndex} evt.{eventIndex}");
             _preserveFailedSave = false;
             return true;
         }
@@ -251,6 +356,8 @@ public class SavePositionManager : MonoBehaviour
     {
         if (File.Exists(SaveFilePath))
             File.Delete(SaveFilePath);
+        if (File.Exists(ThumbnailPath))
+            File.Delete(ThumbnailPath);
         _preserveFailedSave = false;
     }
 
@@ -290,7 +397,8 @@ public class SavePositionManager : MonoBehaviour
             yield return new WaitForSecondsRealtime(Mathf.Max(1f, autoSaveInterval));
 
             var state = GameDirector.Instance != null ? GameDirector.Instance.CurrentState : GameState.Exploring;
-            if (state == GameState.Dialogue || state == GameState.Cutscene) continue;
+            // Pausado também não: a miniatura do slot sairia com o menu de pause.
+            if (state == GameState.Dialogue || state == GameState.Cutscene || state == GameState.Paused) continue;
 
             SaveGame();
         }

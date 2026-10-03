@@ -1,0 +1,357 @@
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Playables;
+
+/// <summary>
+/// Objetivo dos braços: achar os braços do cemitério, esperar, tocar a cutscene da revelação,
+/// cortar o próprio braço segurando uma tecla e entregar tudo pros agiotas.
+/// Coloque em um objeto que fica SEMPRE ativo (não dentro do Cemiterio), porque a entrega
+/// acontece em outra cena.
+///
+/// O progresso é lido do inventário e das entregas, então o save/load já funciona:
+/// - braços achados  = CollectableInteractable com o Arm Item (Advance On Collect desligado)
+/// - entregas        = PuzzleInteractable nos agiotas com Required Item Id = ItemId do braço
+/// </summary>
+public class ArmQuest : MonoBehaviour
+{
+    private enum Stage { Searching, WaitingReveal, Reveal, CutArm, Deliver, Done }
+
+    [Header("Braços")]
+    [SerializeField] private ItemSO armItem;
+    [Tooltip("Quantos braços existem pra achar no cemitério. O último é o do próprio jogador.")]
+    [SerializeField] private int armsToFind = 2;
+
+    [Header("Revelação")]
+    [Tooltip("Segundos de espera depois de achar o último braço do cemitério.")]
+    [SerializeField] private float revealDelay = 10f;
+    [Tooltip("Opcional: cutscene que mostra que o terceiro braço é o do jogador. Sem ela, pula direto pro corte.")]
+    [SerializeField] private PlayableDirector revealCutscene;
+
+    [Header("Cortar o braço")]
+    [SerializeField] private KeyCode cutKey = KeyCode.E;
+    [Tooltip("Quanto tempo segurando a tecla pra cortar.")]
+    [SerializeField] private float cutHoldSeconds = 3f;
+    [Tooltip("Opcional: barra que aparece e enche enquanto o jogador segura a tecla.")]
+    [SerializeField] private UnityEngine.UI.Slider cutProgressBar;
+    [Tooltip("Avança a narrativa ao cortar o braço, pra o load não voltar pra cutscene do portão do cemitério.")]
+    [SerializeField] private bool advanceNarrativeOnArmCut = true;
+    [Tooltip("Capítulo do cemitério. Com o braço já cortado, o load pula ele em vez de repetir a cutscene do portão.")]
+    [SerializeField] private SceneChapter questChapter;
+
+    [Header("Entrega")]
+    [Tooltip("Um PuzzleInteractable por agiota (ou um só, se a entrega for única).")]
+    [SerializeField] private PuzzleInteractable[] deliveries;
+
+    [Header("Mission Text")]
+    [Tooltip("{0} = braços que o jogador já tem.")]
+    [SerializeField] private string searchingText = "Find 3 ARMS ({0}/3)";
+    [SerializeField] private string cutText = "Cut off your own arm (hold E)";
+    [Tooltip("{0} = entregues, {1} = total de entregas.")]
+    [SerializeField] private string deliverText = "Deliver the arms to the loan sharks ({0}/{1})";
+    [Tooltip("Texto depois da última entrega. Vazio = apaga o texto da missão.")]
+    [SerializeField] private string doneText = "";
+
+    [Header("Final")]
+    [Tooltip("Último diálogo da cena. Toca depois da última entrega e toda vez que um save com tudo entregue é carregado.")]
+    [SerializeField] private DialogueSO finalDialogue;
+    [Tooltip("Espera antes do diálogo final (segundos).")]
+    [SerializeField] private float finalDialogueDelay = 1f;
+    [SerializeField] private UnityEvent onFinalDialogueEnd;
+    [Tooltip("Depois do diálogo final, a tela enche de sangue e dá game over.")]
+    [SerializeField] private bool gameOverAfterFinalDialogue = true;
+    [Tooltip("Respingos que batem na tela no game over.")]
+    [SerializeField] private Texture2D[] bloodSplatters;
+    [Tooltip("Antes do game over, um agiota atira no jogador, que cai pra trás.")]
+    [SerializeField] private bool shootPlayer = true;
+    [Tooltip("Quem atira. Vazio = o agiota que estiver mais na frente da câmera.")]
+    [SerializeField] private Transform shooter;
+    [Tooltip("Som do tiro. Vazio = estampido gerado por código.")]
+    [SerializeField] private AudioClip gunshotSound;
+
+    [Header("Eventos")]
+    [Tooltip("A cutscene acabou e o jogador já pode cortar o braço.")]
+    [SerializeField] private UnityEvent onRevealFinished;
+    [Tooltip("Progresso do corte de 0 a 1 (ligue num Image.fillAmount ou Slider.value).")]
+    [SerializeField] private UnityEvent<float> onCutProgress;
+    [SerializeField] private UnityEvent onArmCut;
+    [SerializeField] private UnityEvent onAllDelivered;
+
+    private Stage stage = Stage.Searching;
+    private float revealTimer;
+    private float cutHold;
+    private int shownArms = -1;
+    private int shownDelivered = -1;
+    private bool finalDialoguePending;
+    private float finalDialogueTimer;
+    private EventsFunc eventsFunc;
+
+    private int TotalArms => armsToFind + 1;
+
+    /// <summary>
+    /// Usado pelo load (depois do inventário e das entregas já restaurados): true se o save está
+    /// parado no capítulo do cemitério mas o braço já foi cortado, ou seja, esse capítulo acabou.
+    /// Cobre também saves feitos antes do corte avançar a narrativa.
+    /// </summary>
+    public bool IsChapterFinished(int chapterIndex)
+    {
+        if (questChapter == null || armItem == null || Inventory.Instance == null || GameDirector.Instance == null)
+            return false;
+
+        var chapters = GameDirector.Instance.Chapters;
+        if (chapters == null || chapterIndex < 0 || chapterIndex >= chapters.Count) return false;
+        if (chapters[chapterIndex] != questChapter) return false;
+
+        return CountHeld() + CountDelivered() >= TotalArms;
+    }
+
+    private void Awake()
+    {
+        if (cutProgressBar != null) cutProgressBar.gameObject.SetActive(false);
+    }
+
+    private void Update()
+    {
+        if (armItem == null || Inventory.Instance == null) return;
+
+        int delivered = CountDelivered();
+        int obtained = CountHeld() + delivered;
+        Resync(obtained, delivered);
+
+        switch (stage)
+        {
+            case Stage.Searching: UpdateSearching(obtained); break;
+            case Stage.WaitingReveal: UpdateWaitingReveal(); break;
+            case Stage.Reveal: UpdateReveal(); break;
+            case Stage.CutArm: UpdateCutArm(); break;
+            case Stage.Deliver: UpdateDeliver(delivered); break;
+            case Stage.Done: UpdateDone(); break;
+        }
+    }
+
+    // Um load (ou reset) muda o inventário por fora. Aqui o estágio volta a bater com ele,
+    // sem disparar os eventos de novo.
+    private void Resync(int obtained, int delivered)
+    {
+        if (obtained < armsToFind && stage != Stage.Searching)
+        {
+            if (stage == Stage.Reveal) StopReveal();
+            SetCutProgress(0f);
+            stage = Stage.Searching;
+            shownArms = -1;
+        }
+        else if (obtained >= TotalArms && stage < Stage.Deliver)
+        {
+            if (stage == Stage.Reveal) StopReveal();
+            SetCutProgress(0f);
+            stage = AllDelivered(delivered) ? Stage.Done : Stage.Deliver;
+            shownDelivered = -1;
+            if (stage == Stage.Done) EnterDone();
+        }
+    }
+
+    private void UpdateSearching(int obtained)
+    {
+        if (obtained != shownArms)
+        {
+            shownArms = obtained;
+            if (obtained > 0) SetMission(string.Format(searchingText, obtained));
+        }
+
+        if (obtained < armsToFind) return;
+
+        stage = Stage.WaitingReveal;
+        revealTimer = revealDelay;
+    }
+
+    private void UpdateWaitingReveal()
+    {
+        // Só conta com o jogador no controle, pra cutscene não começar no meio de um susto ou diálogo.
+        if (!IsExploring()) return;
+
+        revealTimer -= Time.deltaTime;
+        if (revealTimer > 0f) return;
+
+        stage = Stage.Reveal;
+        if (revealCutscene == null || !revealCutscene.gameObject.activeInHierarchy)
+        {
+            FinishReveal();
+            return;
+        }
+
+        GameDirector.Instance?.SetState(GameState.Cutscene);
+        revealCutscene.time = 0;
+        revealCutscene.Play();
+    }
+
+    private void UpdateReveal()
+    {
+        // O teste de tempo cobre Timelines com Wrap Mode "Hold", que nunca param sozinhas.
+        bool playing = revealCutscene != null && revealCutscene.state == PlayState.Playing
+                       && revealCutscene.time < revealCutscene.duration - 0.02;
+        if (playing) return;
+        FinishReveal();
+    }
+
+    private void FinishReveal()
+    {
+        ReleaseCutsceneState();
+        stage = Stage.CutArm;
+        cutHold = 0f;
+        SetMission(cutText);
+        onRevealFinished?.Invoke();
+    }
+
+    private void StopReveal()
+    {
+        if (revealCutscene != null && revealCutscene.state == PlayState.Playing) revealCutscene.Stop();
+        ReleaseCutsceneState();
+    }
+
+    private void ReleaseCutsceneState()
+    {
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Cutscene)
+            GameDirector.Instance.SetState(GameState.Exploring);
+    }
+
+    private void UpdateCutArm()
+    {
+        if (!IsExploring()) return;
+
+        float target = Mathf.Max(cutHoldSeconds, 0.01f);
+        if (Input.GetKey(cutKey))
+            SetCutProgress(cutHold + Time.deltaTime);
+        else if (cutHold > 0f)
+            SetCutProgress(Mathf.Max(0f, cutHold - Time.deltaTime * 2f));
+
+        if (cutHold < target) return;
+
+        SetCutProgress(0f);
+        stage = Stage.Deliver;
+        shownDelivered = -1;
+        Inventory.Instance.AddItem(armItem);
+        var director = GameDirector.Instance;
+        if (advanceNarrativeOnArmCut && director != null && (questChapter == null || director.CurrentChapter == questChapter))
+            director.AdvanceEvent();
+        onArmCut?.Invoke();
+    }
+
+    private void UpdateDeliver(int delivered)
+    {
+        if (delivered != shownDelivered)
+        {
+            shownDelivered = delivered;
+            SetMission(string.Format(deliverText, delivered, deliveries != null ? deliveries.Length : 0));
+        }
+
+        if (!AllDelivered(delivered)) return;
+
+        EnterDone();
+        onAllDelivered?.Invoke();
+    }
+
+    // Vale pro fim de verdade e pro load de um save já terminado: em ambos o jogador ouve o
+    // diálogo final, pra saber que essa parte acabou.
+    private void EnterDone()
+    {
+        stage = Stage.Done;
+        SetMission(doneText);
+        finalDialoguePending = finalDialogue != null;
+        finalDialogueTimer = finalDialogueDelay;
+    }
+
+    private void UpdateDone()
+    {
+        if (!finalDialoguePending || !IsExploring()) return;
+        if (DialogueManager.Instance == null || DialogueManager.Instance.IsActive) return;
+
+        finalDialogueTimer -= Time.deltaTime;
+        if (finalDialogueTimer > 0f) return;
+
+        finalDialoguePending = false;
+        GameDirector.Instance?.SetState(GameState.Dialogue);
+        DialogueManager.Instance.StartDialogue(finalDialogue, () =>
+        {
+            if (gameOverAfterFinalDialogue && shootPlayer)
+                PlayerShotDeath.Play(PickShooter(), gunshotSound, () => BloodGameOver.Show(bloodSplatters));
+            else if (gameOverAfterFinalDialogue)
+                BloodGameOver.Show(bloodSplatters);
+            else
+                GameDirector.Instance?.SetState(GameState.Exploring);
+            onFinalDialogueEnd?.Invoke();
+        });
+    }
+
+    // Cada entrega fica dentro de um agiota; atira o que o jogador estiver olhando.
+    private Transform PickShooter()
+    {
+        if (shooter != null) return shooter;
+        if (deliveries == null || Camera.main == null) return null;
+
+        Transform view = Camera.main.transform;
+        Transform best = null;
+        float bestDot = float.MinValue;
+        foreach (var delivery in deliveries)
+        {
+            if (delivery == null || delivery.transform.parent == null) continue;
+            Transform shark = delivery.transform.parent;
+            float dot = Vector3.Dot(view.forward, (shark.position - view.position).normalized);
+            if (dot > bestDot)
+            {
+                bestDot = dot;
+                best = shark;
+            }
+        }
+        return best;
+    }
+
+    private void SetCutProgress(float hold)
+    {
+        if (Mathf.Approximately(hold, cutHold)) return;
+        cutHold = hold;
+        float progress = Mathf.Clamp01(cutHold / Mathf.Max(cutHoldSeconds, 0.01f));
+        if (cutProgressBar != null)
+        {
+            cutProgressBar.gameObject.SetActive(progress > 0f);
+            cutProgressBar.normalizedValue = progress;
+        }
+        onCutProgress?.Invoke(progress);
+    }
+
+    private int CountHeld()
+    {
+        int count = 0;
+        var items = Inventory.Instance.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i] == armItem) count++;
+        }
+        return count;
+    }
+
+    private int CountDelivered()
+    {
+        if (deliveries == null) return 0;
+        int count = 0;
+        foreach (var delivery in deliveries)
+        {
+            if (delivery != null && delivery.IsSolved) count++;
+        }
+        return count;
+    }
+
+    private bool AllDelivered(int delivered)
+    {
+        return deliveries != null && deliveries.Length > 0 && delivered >= deliveries.Length;
+    }
+
+    private bool IsExploring()
+    {
+        return GameDirector.Instance == null || GameDirector.Instance.CurrentState == GameState.Exploring;
+    }
+
+    private void SetMission(string text)
+    {
+        if (eventsFunc == null) eventsFunc = FindAnyObjectByType<EventsFunc>();
+        if (eventsFunc != null) eventsFunc.ChangeMissionText(text);
+    }
+}

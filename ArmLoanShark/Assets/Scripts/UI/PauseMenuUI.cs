@@ -38,7 +38,8 @@ public class PauseMenuUI : MonoBehaviour
     {
         if (!Input.GetKeyDown(toggleKey) || _isAnimating) return;
         if (GameDirector.Instance != null &&
-            GameDirector.Instance.CurrentState == GameState.Dialogue) return;
+            (GameDirector.Instance.CurrentState == GameState.Dialogue ||
+             GameDirector.Instance.CurrentState == GameState.GameOver)) return;
 
         if (_isOpen) Close();
         else          Open();
