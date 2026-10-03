@@ -35,6 +35,8 @@ public class PlayerMotor : MonoBehaviour
 
     // Footsteps
     private float _stepTimer = 0f;
+    private AudioSource _feetSource;
+    private bool _leftFoot;
 
     // Camera tilt (side)
     private float _currentSideTilt = 0f;
@@ -63,12 +65,28 @@ public class PlayerMotor : MonoBehaviour
     void Awake()
     {
         _controller = GetComponent<CharacterController>();
-        if (footstepSource == null)
-        {
-            footstepSource = gameObject.AddComponent<AudioSource>();
-            footstepSource.playOnAwake = false;
-            footstepSource.spatialBlend = 0f;
-        }
+        _feetSource = CreateFeetSource();
+    }
+
+    // Fonte de som nos pés (3D, abafada), pra o passo soar vindo de baixo e alternar entre os pés.
+    private AudioSource CreateFeetSource()
+    {
+        var feet = new GameObject("FootstepAudio").transform;
+        feet.SetParent(groundCheck != null ? groundCheck : transform, false);
+        feet.localPosition = Vector3.zero;
+
+        var source = feet.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0.85f;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = 1.5f;
+        source.maxDistance = 15f;
+        source.dopplerLevel = 0f;
+        if (footstepSource != null) source.outputAudioMixerGroup = footstepSource.outputAudioMixerGroup;
+
+        var lowPass = feet.gameObject.AddComponent<AudioLowPassFilter>();
+        lowPass.cutoffFrequency = 3200f;
+        return source;
     }
 
     void Update()
@@ -229,8 +247,11 @@ public class PlayerMotor : MonoBehaviour
         {
             // Sem clip no Inspector, usa um passo gerado por código (algumas variações).
             var clip = footstepClip != null ? footstepClip : ProceduralSounds.PlayerStep();
-            footstepSource.pitch = (IsRunning ? 1.1f : 1.0f) * Random.Range(0.94f, 1.06f);
-            footstepSource.PlayOneShot(clip, IsRunning ? 0.85f : 0.55f);
+            _leftFoot = !_leftFoot;
+            Vector3 feet = groundCheck != null ? groundCheck.position : transform.position;
+            _feetSource.transform.position = feet + transform.right * (_leftFoot ? -0.15f : 0.15f);
+            _feetSource.pitch = (IsRunning ? 1.1f : 1.0f) * Random.Range(0.94f, 1.06f);
+            _feetSource.PlayOneShot(clip, IsRunning ? 0.4f : 0.25f);
             _stepTimer = 1f / stepRate;
         }
     }

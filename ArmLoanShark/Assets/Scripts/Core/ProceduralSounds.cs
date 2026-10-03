@@ -13,10 +13,12 @@ public static class ProceduralSounds
     private static AudioClip[] _playerSteps;
     private static AudioClip[] _monsterSteps;
     private static AudioClip _monsterBreath;
+    private static AudioClip _electricBuzz;
 
     public static AudioClip PlayerStep() => Pick(ref _playerSteps, 6, i => Footstep(i, heavy: false));
     public static AudioClip MonsterStep() => Pick(ref _monsterSteps, 5, i => Footstep(100 + i, heavy: true));
     public static AudioClip MonsterBreath() => _monsterBreath != null ? _monsterBreath : (_monsterBreath = Breath());
+    public static AudioClip ElectricBuzz() => _electricBuzz != null ? _electricBuzz : (_electricBuzz = Buzz());
 
     private static AudioClip Pick(ref AudioClip[] cache, int count, System.Func<int, AudioClip> make)
     {
@@ -30,49 +32,102 @@ public static class ProceduralSounds
 
     // ── Passo ────────────────────────────────────────────────────────────────
 
-    // Pancada grave do calcanhar + raspado de terra/cascalho (ruído filtrado com estalinhos).
-    // O do monstro é mais pesado e tem um "tapa" úmido da mão, já que ele anda de quatro.
+    // Passo de verdade tem duas batidas (calcanhar e ponta do pé), um raspado do sapato e o som do
+    // ambiente depois. Pouco grave, senão vira "soco". O do monstro é mais pesado, arrastado, e tem
+    // um "tapa" úmido da mão, já que ele anda de quatro.
     private static AudioClip Footstep(int seed, bool heavy)
     {
         var random = new System.Random(seed * 7919 + 13);
-        float duration = heavy ? 0.55f : 0.26f;
+        float duration = heavy ? 0.7f : 0.5f;
         int length = (int)(Rate * duration);
         var data = new float[length];
 
-        float thumpFreq = heavy ? Range(random, 42f, 55f) : Range(random, 70f, 95f);
-        float thumpDecay = heavy ? 11f : 30f;
-        float crunchDecay = heavy ? 16f : 26f;
-        float slapAt = heavy ? Range(random, 0.05f, 0.11f) : -1f;
+        float toeAt = heavy ? Range(random, 0.07f, 0.12f) : Range(random, 0.045f, 0.075f);
+        float bodyFreq = heavy ? Range(random, 48f, 62f) : Range(random, 72f, 95f);
+        float tone = Range(random, 0.85f, 1.15f);
 
-        float low = 0f, high = 0f, body = 0f;
+        float lp1 = 0f, lp2 = 0f, lp3 = 0f, drag = 0f;
         for (int i = 0; i < length; i++)
         {
             float t = (float)i / Rate;
             float noise = (float)(random.NextDouble() * 2.0 - 1.0);
 
-            // Ruído "de passa-banda": tira o grave e o agudo demais.
-            low += (noise - low) * (heavy ? 0.12f : 0.22f);
-            high += (low - high) * 0.04f;
-            float band = low - high;
-            body += (noise - body) * 0.02f;
+            lp1 += (noise - lp1) * 0.26f * tone;   // corta o chiado mais agudo
+            lp2 += (lp1 - lp2) * 0.08f;           // médio-grave
+            lp3 += (lp2 - lp3) * 0.02f;           // grave
+            float click = noise - lp1 * 0.6f;     // estalo do solado
+            float mid = lp1 - lp3;                // corpo do passo (médios)
+            drag += (lp2 - drag) * 0.01f;
 
-            float attack = Mathf.Clamp01(t / 0.004f);
-            float thump = Mathf.Sin(2f * Mathf.PI * thumpFreq * t) * Mathf.Exp(-t * thumpDecay) * (heavy ? 1.1f : 0.7f);
-            float crunch = band * Mathf.Exp(-t * crunchDecay) * (heavy ? 1.4f : 1.8f);
-            float crackle = random.NextDouble() < (heavy ? 0.004 : 0.008) ? (float)(random.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 18f) * 0.8f : 0f;
-            float drag = heavy ? body * Mathf.Exp(-t * 5f) * 2.5f : 0f;
+            float sample = Hit(t, click, mid, bodyFreq, heavy ? 1.2f : 1f);
+            if (t > toeAt) sample += Hit(t - toeAt, click, mid, bodyFreq * 1.15f, heavy ? 0.7f : 0.55f);
 
-            float slap = 0f;
-            if (slapAt > 0f && t > slapAt)
+            // Raspado do sapato (ou do corpo arrastando, no monstro).
+            float scuffT = t - toeAt * 0.5f;
+            if (scuffT > 0f)
             {
-                float ts = t - slapAt;
-                slap = (noise - low) * Mathf.Exp(-ts * 70f) * 0.9f + Mathf.Sin(2f * Mathf.PI * 160f * ts) * Mathf.Exp(-ts * 40f) * 0.3f;
+                float scuffEnv = Mathf.Clamp01(scuffT / 0.015f) * Mathf.Exp(-scuffT * (heavy ? 7f : 16f));
+                sample += (heavy ? drag * 6f : mid * 0.35f) * scuffEnv;
             }
 
-            data[i] = (thump + crunch + crackle + drag + slap) * attack;
+            if (heavy)
+            {
+                float slapT = t - toeAt * 0.6f;
+                if (slapT > 0f) sample += click * Mathf.Exp(-slapT * 90f) * 0.6f;
+            }
+
+            data[i] = sample;
         }
 
-        return Build(heavy ? $"MonsterStep_{seed}" : $"PlayerStep_{seed}", data, heavy ? 0.9f : 0.75f, fadeOut: 0.03f);
+        AddRoom(data, heavy ? 0.3f : 0.22f);
+        return Build(heavy ? $"MonsterStep_{seed}" : $"PlayerStep_{seed}", data, heavy ? 0.9f : 0.7f, fadeOut: 0.05f);
+    }
+
+    // Uma batida do pé: estalo curtinho + médios + um pouco de grave, tudo rápido.
+    private static float Hit(float t, float click, float mid, float bodyFreq, float gain)
+    {
+        if (t < 0f) return 0f;
+        float attack = Mathf.Clamp01(t / 0.0015f);
+        float transient = click * Mathf.Exp(-t * 160f) * 0.5f;
+        float body = mid * Mathf.Exp(-t * 45f) * 1.3f;
+        float low = Mathf.Sin(2f * Mathf.PI * bodyFreq * t) * Mathf.Exp(-t * 38f) * 0.6f;
+        return (transient + body + low) * attack * gain;
+    }
+
+    // Reverb simples (Schroeder): 4 ecos que se repetem e escurecem + um difusor. Tira a secura.
+    private static void AddRoom(float[] data, float wet)
+    {
+        int[] delays = { 1031, 1277, 1459, 1693 };   // ~23 a 38 ms
+        float[][] buffers = new float[delays.Length][];
+        int[] index = new int[delays.Length];
+        float[] damp = new float[delays.Length];
+        for (int c = 0; c < delays.Length; c++) buffers[c] = new float[delays[c]];
+
+        const int allpassDelay = 223;
+        var allpass = new float[allpassDelay];
+        int allpassIndex = 0;
+
+        for (int i = 0; i < data.Length; i++)
+        {
+            float input = data[i];
+            float sum = 0f;
+            for (int c = 0; c < delays.Length; c++)
+            {
+                float delayed = buffers[c][index[c]];
+                damp[c] += (delayed - damp[c]) * 0.45f;
+                buffers[c][index[c]] = input + damp[c] * 0.58f;
+                index[c] = (index[c] + 1) % delays[c];
+                sum += delayed;
+            }
+            sum *= 0.25f;
+
+            float buffered = allpass[allpassIndex];
+            float output = -sum * 0.5f + buffered;
+            allpass[allpassIndex] = sum + buffered * 0.5f;
+            allpassIndex = (allpassIndex + 1) % allpassDelay;
+
+            data[i] = input + output * wet * 3f;
+        }
     }
 
     // ── Respiração do monstro ────────────────────────────────────────────────
@@ -136,6 +191,35 @@ public static class ProceduralSounds
         }
 
         return Build("MonsterBreath", data, 0.8f, fadeOut: 0f);
+    }
+
+    // ── Zumbido elétrico ─────────────────────────────────────────────────────
+
+    // Zumbido de 120 Hz (rede elétrica) com harmônicos ásperos e estalos de arco. Fica bem em loop.
+    private static AudioClip Buzz()
+    {
+        var random = new System.Random(99);
+        const float duration = 1f;
+        int length = (int)(Rate * duration);
+        var data = new float[length];
+
+        float crackle = 0f;
+        for (int i = 0; i < length; i++)
+        {
+            float t = (float)i / Rate;
+            float phase = 120f * t;
+            float saw = 2f * (phase - Mathf.Floor(phase)) - 1f;
+            float hum = saw * 0.5f + Mathf.Sin(2f * Mathf.PI * 240f * t) * 0.25f + Mathf.Sign(Mathf.Sin(2f * Mathf.PI * 360f * t)) * 0.08f;
+
+            // Estalos: rajadas curtas de ruído que aparecem e somem.
+            if (random.NextDouble() < 0.0009) crackle = 1f;
+            crackle *= 0.9985f;
+            float noise = (float)(random.NextDouble() * 2.0 - 1.0) * crackle * 0.9f;
+
+            data[i] = hum * 0.6f + noise;
+        }
+
+        return Build("ElectricBuzz", data, 0.6f, fadeOut: 0f);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
