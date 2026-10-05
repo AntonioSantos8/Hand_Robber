@@ -108804,7 +108804,7 @@ PrefabInstance:
       objectReference: {fileID: 126341192}
     - target: {fileID: 4050158085947554605, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
       propertyPath: _devMode
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4050158085947554605, guid: 32d00a7912a9f464e80c57ee89aab56f, type: 3}
       propertyPath: chapters.Array.size
