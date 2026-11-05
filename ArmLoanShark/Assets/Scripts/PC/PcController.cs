@@ -11,14 +11,16 @@ public class PcController : MonoBehaviour, IInteractable
 
     public PcState CurrentState { get; private set; } = PcState.Off;
     public bool IsPoweredOn => CurrentState != PcState.Off;
+    public TMP_Text StatusText => _statusText;
 
     public void RestorePoweredOn(bool poweredOn)
     {
+        StopPowerRoutine();
         CurrentState = poweredOn ? PcState.On : PcState.Off;
         if (_screen != null) _screen.SetActive(poweredOn);
         if (_statusText != null) _statusText.text = "";
         if (_pcVirtualCamera != null) _pcVirtualCamera.Priority = 0;
-        SetBrowserVisible(false, instant: true);
+        RefreshScreen(instant: true);
     }
 
     [Header("Screen")]
@@ -39,13 +41,15 @@ public class PcController : MonoBehaviour, IInteractable
     [Header("Player")]
     [SerializeField] private PlayerController _player;
 
-    public string InteractionLabel => CurrentState == PcState.Off ? "Ligar PC" : "Desligar PC";
+    private Coroutine _powerRoutine;
+
+    public string InteractionLabel => CurrentState == PcState.Off ? "Turn on PC" : "Turn off PC";
     public bool CanInteract => CurrentState != PcState.InSession;
 
     private void Start()
     {
         _screen.SetActive(false);
-        SetBrowserVisible(false, instant: true);
+        RefreshScreen(instant: true);
 
         if (_pcVirtualCamera != null)
             _pcVirtualCamera.Priority = 0;
@@ -77,14 +81,14 @@ public class PcController : MonoBehaviour, IInteractable
     {
         if (CurrentState != PcState.Off) return;
         CurrentState = PcState.On;
-        StartCoroutine(BootRoutine());
+        StartPowerRoutine(BootRoutine());
     }
 
     public void TurnOff()
     {
         if (CurrentState != PcState.On) return;
         CurrentState = PcState.Off;
-        StartCoroutine(ShutdownRoutine());
+        StartPowerRoutine(ShutdownRoutine());
     }
 
     public void EnterSession()
@@ -102,7 +106,7 @@ public class PcController : MonoBehaviour, IInteractable
         if (_pcVirtualCamera != null)
             _pcVirtualCamera.Priority = _pcCamActivePriority;
 
-        SetBrowserVisible(true, instant: false);
+        RefreshScreen(instant: false);
         _browserUI?.Show();
     }
 
@@ -114,19 +118,24 @@ public class PcController : MonoBehaviour, IInteractable
         if (_pcVirtualCamera != null)
             _pcVirtualCamera.Priority = 0;
 
-        SetBrowserVisible(false, instant: false);
         _browserUI?.Hide();
+        // O PC continua ligado: a tela volta pra área de trabalho em vez de ficar vazia.
+        _screen.SetActive(true);
+        RefreshScreen(instant: false);
 
         GameDirector.Instance.SetState(GameState.Exploring);
     }
 
-    private void SetBrowserVisible(bool visible, bool instant)
+    // Desligado = tela apagada. Ligado = área de trabalho acesa, mas só dá pra mexer sentado.
+    private void RefreshScreen(bool instant)
     {
+        bool inSession = CurrentState == PcState.InSession;
+        if (initialButtons != null) initialButtons.SetActive(inSession);
         if (_browserCanvasGroup == null) return;
 
         _browserCanvasGroup.DOKill();
 
-        float target = visible ? 1f : 0f;
+        float target = IsPoweredOn ? 1f : 0f;
 
         if (instant)
         {
@@ -135,31 +144,47 @@ public class PcController : MonoBehaviour, IInteractable
         else
         {
             _browserCanvasGroup.DOFade(target, _uiFadeDuration)
-                .SetEase(visible ? Ease.OutQuad : Ease.InQuad);
+                .SetEase(target > 0f ? Ease.OutQuad : Ease.InQuad);
         }
-        initialButtons.SetActive(visible);
-        _browserCanvasGroup.interactable = visible;
-        _browserCanvasGroup.blocksRaycasts = visible;
+        _browserCanvasGroup.interactable = inSession;
+        _browserCanvasGroup.blocksRaycasts = inSession;
+    }
+
+    private void StartPowerRoutine(IEnumerator routine)
+    {
+        StopPowerRoutine();
+        _powerRoutine = StartCoroutine(routine);
+    }
+
+    private void StopPowerRoutine()
+    {
+        if (_powerRoutine != null) StopCoroutine(_powerRoutine);
+        _powerRoutine = null;
     }
 
     private IEnumerator BootRoutine()
     {
         _screen.SetActive(true);
+        RefreshScreen(instant: false);
         if (_statusText != null)
         {
-            _statusText.text = "Iniciando...";
+            _statusText.text = "BOOTING...";
             yield return new WaitForSeconds(_bootDuration);
             _statusText.text = "";
         }
+        _powerRoutine = null;
     }
 
     private IEnumerator ShutdownRoutine()
     {
         if (_statusText != null)
-            _statusText.text = "Desligando...";
+            _statusText.text = "SHUTTING DOWN...";
         yield return new WaitForSeconds(0.5f);
-        _screen.SetActive(false);
         if (_statusText != null)
             _statusText.text = "";
+        RefreshScreen(instant: false);
+        yield return new WaitForSeconds(_uiFadeDuration);
+        _screen.SetActive(false);
+        _powerRoutine = null;
     }
 }

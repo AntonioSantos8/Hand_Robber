@@ -29,6 +29,18 @@ public class WordSelector : MonoBehaviour
     public event Action OnConfirmed;
     public event Action OnDeconfirmed;
 
+    public TMP_Text OptionText => _optionText;
+    public GameObject FocusIndicator => _focusIndicator;
+    public GameObject ConfirmedIndicator => _confirmedIndicator;
+
+    /// <summary>Troca as cores dos estados (usado pelo PcScreenTheme). Vale a partir do próximo Setup/foco.</summary>
+    public void SetColors(Color normal, Color focused, Color confirmed)
+    {
+        _colorNormal = normal;
+        _colorFocused = focused;
+        _colorConfirmed = confirmed;
+    }
+
     public void Setup(List<string> options, string correctAnswer)
     {
         _options       = new List<string>(options);

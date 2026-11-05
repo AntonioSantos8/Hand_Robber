@@ -1,0 +1,84 @@
+# Hand Robber / "A Debt to Pay" (ArmLoanShark)
+
+Jogo de terror em primeira pessoa (estilo PSX / Fears to Fathom), baseado numa carta do Black Stories.
+O jogador deve dinheiro a agiotas e precisa entregar 3 braços: acha 2 no cemitério e corta o próprio.
+
+- Unity **6000.2.7f2**, URP 17.2, Cinemachine 3, Timeline, AI Navigation, DOTween (Plugins/Demigiant).
+- Input: o código usa o **Input Manager antigo** (`Input.GetKey`/`GetAxis`), mesmo com o pacote Input System instalado.
+- Cenas do build: `Assets/Scenes/GameScenes/Menu.unity` → `Main.unity`. `TestScenes/` são de teste.
+- Código do jogo: `Assets/Scripts/` (sem asmdef, vai para Assembly-CSharp). O resto de `Assets/` é asset de terceiros,
+  **exceto** `Easy Transition/Scripts/Core/SceneTransitioner.cs`, que foi customizado (`LastTargetId`, `ActiveSceneRoot`, `TeleportPlayer`).
+- Comentários e textos de log em português; textos do jogo (missões, menus) em inglês.
+- `REVISAO_TECNICA.md` registra a auditoria de 22/09/2026 e as verificações manuais pendentes.
+
+## Arquitetura
+
+### Cena única com "áreas"
+`Main.unity` contém todas as locações como objetos raiz (`Room`, `Corridor`, `Reuniao`, `Cemiterio`).
+"Trocar de cena" = `SceneTransitioner` teleporta o jogador para um `SceneTransitionTarget` (achado por `TargetId`)
+e ativa o `SceneRoot` dele. `SceneChapter.SceneName` (carregar cena Unity de verdade) existe, mas não é usado nem testado.
+
+### Narrativa (`Scripts/Narrative`, assets em `Scripts/Narrative/Chapters/1..5`)
+- `GameDirector` (singleton): lista de `SceneChapter` → cada um tem uma lista de `NarrativeEvent` (ScriptableObjects) executados em ordem.
+  Guarda `ChapterIndex`/`EventIndex` e o `GameState` (Exploring, Dialogue, Cutscene, Inventory, Paused, GameOver), que trava/destrava movimento, câmera, cursor e `timeScale`.
+- O evento só avança com `GameDirector.AdvanceEvent()`: por `AutoAdvance` no evento, ou por gatilhos na cena
+  (`AdvanceEventTrigger`, `SimpleInteraction`, `CollectableInteractable`/`PuzzleInteractable`, `ArmQuest`...).
+- Tipos de evento: `DialogueEvent`, `PlayCutsceneEvent` (acha `CutsceneTarget` por id), `ChangeSceneEvent` (acha `SceneTransitionTarget` por id),
+  `GenericNarrativeEvent` (UnityEvent; a cena reage via `GenericNarrativeEventListener`), `ChangeStateEvent`, `UnlockObjectEvent`, `AddItemEvent`.
+  `StandaloneEvent` + `StandaloneEventTrigger`/`Listener` são eventos fora da sequência.
+- ScriptableObjects não referenciam objetos da cena: a ligação é por **ID string** ou por listeners. Use `Fail()` (não avança) quando algo não for encontrado.
+- Capítulos: 1 Acordando, 2 A Porta Estranha, 3 Long Corridor, 4 The Conversation, 5 Find Cemetery.
+- `EventsFunc.ChangeMissionText` atualiza o texto de missão (capítulo, evento e `ArmQuest` usam).
+
+### Interação
+`InteractionSystem` faz raycast da câmera na layer Interactable (e obstruções) e chama `IInteractable`
+(`Interact`, `CanInteract`, `InteractionLabel`, `OnFocus/OnLoseFocus`). Só funciona em `GameState.Exploring`.
+Implementações: `Door`, `CollectableInteractable`, `PuzzleInteractable` (exige `ItemId`), `DialogueTriggerInteractable`,
+`SimpleInteraction`, `PcController`, `ChairInteractable`, `HidingSpot`.
+
+### Jogador (`Scripts/Player/Move`)
+`PlayerInput` (lê input, ordem -100) → `PlayerController` → `PlayerMotor` (CharacterController, corrida, head bob, FOV, passos) e `PlayerLook`.
+Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; prefira `GameDirector.SetState`.
+
+### Diálogo
+`DialogueSO` (linhas, voz, auto-advance, UnityEvent por linha) tocado por `DialogueManager.StartDialogue(so, onComplete)`.
+`DialogueSO.Play()/PlayAfter()` pode ser chamado direto de UnityEvents. `NPCCameraFocus` faz o zoom no NPC.
+
+### Inventário
+`Inventory` (singleton) guarda `ItemSO`s; o save persiste por `ItemId` e restaura buscando com `Resources.FindObjectsOfTypeAll`. `ItemId` deve ser único.
+
+### Save (`Scripts/SaveSystem`)
+- `SavePositionManager` (no mesmo objeto do `GameDirector`, ordem 1000): JSON em `persistentDataPath`, 4 slots (`SaveSlots`, slot 1 = `savegame.json`), miniatura .jpg,
+  escrita atômica (.tmp → replace com .bak), autosave a cada 60 s (não em diálogo/cutscene/pausa), salva ao sair. Atalhos de dev: U salvar, I carregar, O apagar.
+- `GameSaveData.version = 5`. **Ao adicionar estado novo: incremente a versão, aceite saves antigos (campo nulo) e valide só a partir da versão nova.**
+- `WorldSaveState` identifica componentes pelo caminho na hierarquia (+ índice de irmão). **Renomear/reordenar objetos quebra saves existentes.**
+  Também salva quais GameObjects mudaram `activeSelf` desde o início da cena (ignora `ExcludeFromSave` e câmeras Cinemachine).
+- Objetos com estado salvo expõem `IsX` + `RestoreX(bool)` (Door, Collectable, Puzzle, DialogueTrigger, PcBrowserUI, PcController).
+- Com save presente, o `GameDirector` não inicia sozinho; o load chama `LoadSavedState` (respeita `RestartFromBeginningOnLoad`).
+
+### Cemitério (`Scripts/Cemetary`)
+- `CemetaryHunt`: monstro com NavMesh (patrulha → perseguição → jumpscare por Timeline → reset). `CemetaryManager` + `HidingSpot`: esconder em covas.
+- `ArmQuest`: máquina de estados (Searching → WaitingReveal → Reveal → CutArm (segurar E) → Deliver → Done), derivada do inventário e das entregas,
+  por isso sobrevive ao save. No fim: diálogo final → `PlayerShotDeath` → `BloodGameOver`. `ArmSpawner` sorteia a posição dos braços.
+- Editor: `Tools > Hand Robber > Setup Arm Quest / Setup Arm Spawns`.
+
+### PC (`Scripts/PC`)
+`PcController` (ligar/desligar, sessão com câmera Cinemachine) → `PcBrowserUI` (páginas por `PageId`, `IPcPageBehaviour`) → `NexoLockUI` (puzzle de palavras com `WordSelector`).
+Achar o cemitério no PC (`IsCemeteryFound`) é salvo. Há **dois PCs** na `Main`, cada um com seu Canvas (world space, 1920x1080).
+O visual fica no `PcScreenTheme` (adicionado sozinho pelo `PcBrowserUI.Awake`): reposiciona e reestiliza a UI da cena por código
+(a cena tem escalas tortas), monta moldura + efeito CRT e define os textos (mail, banco, deep web) em campos serializados.
+Objetos novos entram sempre como **últimos filhos**, para não mudar os IDs do save. A `Main` não tem EventSystem: o PC é só teclado.
+As fontes TMP do jogo têm atlas estático (só ASCII), então os textos da UI não podem ter acento nem símbolos fora do ASCII.
+
+### UI
+UI montada **por código** (sem prefab): `MainMenu` (se instala sozinho na cena Menu), `SaveSlotMenu`, `OptionsMenu`, `CreditsMenu`, `PauseMenuUI`, `BloodGameOver`, `DevPlayUI`.
+Estilo comum em `MenuStyle`/`MenuButtonFx`/`MenuFonts`. Opções no `PlayerPrefs` via `GameOptions`.
+
+### Áudio
+`SFXManager.PlaySFX(AudioSource)` para UnityEvents; `ProceduralSounds` gera passos/respiração/zumbido por código quando não há AudioClip.
+
+## Dev
+- `GameDirector._devMode` liga o `DevPlayUI` (F1) para pular capítulos (usa `SceneChapter.DevSpawnTargetId`).
+- Testes: `Assets/Tests/PlayMode/SavePlayModeTests.cs` (Test Runner, Play Mode).
+- Padrões: singletons `Instance` com limpeza no `OnDestroy`; DOTween com `DOKill` no `OnDisable`; checar objeto Unity destruído antes de chamar callbacks.
+- Arquivos soltos/legados: `Scripts/DesactiveScenes.cs`, `Scripts/SelectButtonMang.cs`, `Core/SoundManager.cs`, `Narrative/EventsFuncSO.cs`.

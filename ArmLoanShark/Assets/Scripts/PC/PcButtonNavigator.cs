@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
@@ -16,6 +17,9 @@ public class PcButtonNavigator : MonoBehaviour
     private readonly Dictionary<int, Vector3> _originalScales = new();
     private int _index;
     private bool _paused;
+
+    /// <summary>Botão que ganhou (true) ou perdeu (false) o destaque. Usado pelo PcScreenTheme.</summary>
+    public event Action<Button, bool> HighlightChanged;
 
     public void Pause()
     {
@@ -37,6 +41,7 @@ public class PcButtonNavigator : MonoBehaviour
                 _originalScales[i] = _buttons[i].transform.localScale;
 
         _index = 0;
+        Debug.Log($"[PC] {name}: SetButtons [{string.Join(", ", _buttons.ConvertAll(b => b != null ? b.name : "null"))}]");
         SelectCurrent();
     }
 
@@ -52,23 +57,46 @@ public class PcButtonNavigator : MonoBehaviour
         if (_paused) return;
         if (_pc == null || _pc.CurrentState != PcController.PcState.InSession) return;
         if (_buttons.Count == 0) return;
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Paused) return;
 
-        if (Input.GetKeyDown(KeyCode.LeftArrow))        Move(-1);
-        else if (Input.GetKeyDown(KeyCode.RightArrow)) Move(1);
-        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+        if (MenuStyle.Pressed(KeyCode.LeftArrow, KeyCode.A, KeyCode.UpArrow, KeyCode.W))           Move(-1);
+        else if (MenuStyle.Pressed(KeyCode.RightArrow, KeyCode.D, KeyCode.DownArrow, KeyCode.S))   Move(1);
+        else if (MenuStyle.Pressed(KeyCode.Return, KeyCode.KeypadEnter))
             Confirm();
+    }
+
+    /// <summary>Destaca um botão da lista atual (ex.: mouse em cima). False se ele não está na lista.</summary>
+    public bool Select(Button button)
+    {
+        if (_paused || button == null) return false;
+        int index = _buttons.IndexOf(button);
+        if (index < 0) return false;
+        if (index == _index) return true;
+
+        DeselectCurrent();
+        _index = index;
+        Debug.Log($"[PC] {name}: Select (mouse) -> index {_index} ({button.name})");
+        SelectCurrent();
+        return true;
+    }
+
+    public void ConfirmCurrent()
+    {
+        if (!_paused) Confirm();
     }
 
     private void Move(int dir)
     {
         DeselectCurrent();
         _index = (_index + dir + _buttons.Count) % _buttons.Count;
+        Debug.Log($"[PC] {name}: Move({dir}) -> index {_index} ({CurrentButton()?.name})");
         SelectCurrent();
     }
 
     private void Confirm()
     {
         var btn = CurrentButton();
+        Debug.Log($"[PC] {name}: Confirm index {_index} ({(btn != null ? btn.name : "null")}, interactable {(btn != null && btn.interactable)})");
         if (btn != null && btn.interactable)
             btn.onClick.Invoke();
     }
@@ -81,6 +109,7 @@ public class PcButtonNavigator : MonoBehaviour
         var original = OriginalScale(_index);
         btn.transform.DOKill();
         btn.transform.DOScale(original * _highlightScale, _tweenDuration).SetEase(Ease.OutSine);
+        HighlightChanged?.Invoke(btn, true);
     }
 
     private void DeselectCurrent()
@@ -91,6 +120,7 @@ public class PcButtonNavigator : MonoBehaviour
         var original = OriginalScale(_index);
         btn.transform.DOKill();
         btn.transform.DOScale(original, _tweenDuration).SetEase(Ease.OutSine);
+        HighlightChanged?.Invoke(btn, false);
     }
 
     private Button CurrentButton()

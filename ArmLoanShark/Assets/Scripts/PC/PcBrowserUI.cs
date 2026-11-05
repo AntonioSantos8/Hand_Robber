@@ -33,10 +33,22 @@ public class PcBrowserUI : MonoBehaviour
     public void RestoreCemeteryFound(bool found) => _cemeteryFound = found;
     private bool _transitioning;
 
+    public IReadOnlyList<BrowserPage> Pages => _pages;
+    public string StartPageId => _startPageId;
+    public string CurrentPageId => _current != null ? _current.PageId : null;
+    public PcButtonNavigator Navigator => _navigator;
+
+    /// <summary>Página que acabou de aparecer (null quando o navegador é escondido).</summary>
+    public event Action<string> PageChanged;
+
     private void Awake()
     {
         foreach (var page in _pages)
             page.Panel.SetActive(false);
+
+        // O visual da tela fica no PcScreenTheme; se ninguém colocou ele no Canvas, entra o padrão.
+        if (GetComponent<PcScreenTheme>() == null)
+            gameObject.AddComponent<PcScreenTheme>();
     }
 
     private void OnDisable()
@@ -59,10 +71,12 @@ public class PcBrowserUI : MonoBehaviour
         }
         _navigator?.Clear();
         _current = null;
+        PageChanged?.Invoke(null);
     }
 
     public void NavigateTo(string pageId)
     {
+        Debug.Log($"[PC] {name} ({transform.parent?.name}): NavigateTo('{pageId}') transitioning={_transitioning} current='{CurrentPageId}'");
         if (_transitioning) return;
 
         var next = _pages.Find(p => p.PageId == pageId);
@@ -109,8 +123,17 @@ public class PcBrowserUI : MonoBehaviour
             _current.Panel.SetActive(false);
         }
 
+        // A página inicial também é a tela "ligada" do PcController, então pode estar acesa fora do navegador.
+        foreach (var page in _pages)
+        {
+            if (page != next && page.Panel.activeSelf)
+                page.Panel.SetActive(false);
+        }
+
         _current = next;
+        Debug.Log($"[PC] {name}: SwapPage -> '{next.PageId}' ({next.Panel.name})");
         _current.Panel.SetActive(true);
+        PageChanged?.Invoke(_current.PageId);
 
         var pageBehaviour = _current.Panel.GetComponentInChildren<IPcPageBehaviour>();
         if (pageBehaviour != null)

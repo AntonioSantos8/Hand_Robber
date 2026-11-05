@@ -5,6 +5,8 @@ public class SelectButtonMang : MonoBehaviour
 {
     void OnEnable()
     {
-        EventSystem.current.SetSelectedGameObject(gameObject);
+        // A cena Main não tem EventSystem (o PC é navegado pelo PcButtonNavigator).
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(gameObject);
     }
 }

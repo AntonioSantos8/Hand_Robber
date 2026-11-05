@@ -45,9 +45,22 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
     [SerializeField] private UnityEvent _onUnlocked;
     [SerializeField] private UnityEvent _onError;
 
+    private const string PromptText = "ENTER THE ACCESS SEQUENCE";
+
     private int  _focusedIndex;
     private bool _isActive;
     private bool _isConnecting;
+
+    public IReadOnlyList<SelectorEntry> Entries => _entries;
+    public Button ConnectButton => _connectButton;
+    public TMP_Text StatusText => _statusText;
+
+    /// <summary>Troca as cores do texto de status (usado pelo PcScreenTheme).</summary>
+    public void SetStatusColors(Color normal, Color error)
+    {
+        _colorStatusNormal = normal;
+        _colorStatusError = error;
+    }
 
     public void OnShow()
     {
@@ -67,7 +80,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
         _navigator?.Pause();
         FocusCurrent();
-        SetStatus("Insira a sequência de acesso", _colorStatusNormal);
+        SetStatus(PromptText, _colorStatusNormal);
     }
 
     public void OnHide()
@@ -79,6 +92,13 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
     private void Update()
     {
         if (!_isActive || _isConnecting) return;
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Paused) return;
+
+        if (Input.GetKeyDown(KeyCode.Backspace))
+        {
+            Leave();
+            return;
+        }
 
         bool onConnectButton = _focusedIndex >= _entries.Count;
 
@@ -90,24 +110,34 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
     private void HandleSelectorInput()
     {
-        if (Input.GetKeyDown(KeyCode.UpArrow))
+        if (MenuStyle.Pressed(KeyCode.UpArrow, KeyCode.W))
             _entries[_focusedIndex].Selector.CycleUp();
-        else if (Input.GetKeyDown(KeyCode.DownArrow))
+        else if (MenuStyle.Pressed(KeyCode.DownArrow, KeyCode.S))
             _entries[_focusedIndex].Selector.CycleDown();
-        else if (Input.GetKeyDown(KeyCode.RightArrow) ||
-                 Input.GetKeyDown(KeyCode.Return)     ||
-                 Input.GetKeyDown(KeyCode.KeypadEnter))
+        else if (MenuStyle.Pressed(KeyCode.RightArrow, KeyCode.D, KeyCode.Return, KeyCode.KeypadEnter))
             ConfirmAndAdvance();
-        else if (Input.GetKeyDown(KeyCode.LeftArrow))
+        else if (MenuStyle.Pressed(KeyCode.LeftArrow, KeyCode.A))
             GoBack();
     }
 
     private void HandleConnectButtonInput()
     {
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+        if (MenuStyle.Pressed(KeyCode.Return, KeyCode.KeypadEnter))
             TryConnect();
-        else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.UpArrow))
+        else if (MenuStyle.Pressed(KeyCode.LeftArrow, KeyCode.A, KeyCode.UpArrow, KeyCode.W))
             GoBack();
+    }
+
+    /// <summary>Clique no botão Connect (o PcScreenTheme cuida do mouse).</summary>
+    public void SubmitConnect()
+    {
+        if (_isActive && !_isConnecting && _focusedIndex >= _entries.Count)
+            TryConnect();
+    }
+
+    private void Leave()
+    {
+        if (_browser != null) _browser.NavigateTo(_browser.StartPageId);
     }
 
     private void ConfirmAndAdvance()
@@ -120,7 +150,12 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
     private void GoBack()
     {
-        if (_focusedIndex == 0) return;
+        // Na primeira palavra, voltar sai da página (a cena não tem EventSystem pra clicar no Exit).
+        if (_focusedIndex == 0)
+        {
+            Leave();
+            return;
+        }
 
         bool comingFromConnectButton = _focusedIndex >= _entries.Count;
 
@@ -190,7 +225,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
         if (_statusText != null)
         {
             _statusText.DOKill();
-            _statusText.text  = "Estabelecendo conexão...";
+            _statusText.text  = "ESTABLISHING CONNECTION...";
             _statusText.color = _colorStatusNormal;
             _statusText.DOColor(new Color(_colorStatusNormal.r, _colorStatusNormal.g, _colorStatusNormal.b, 0.25f),
                                 0.5f).SetLoops(-1, LoopType.Yoyo);
@@ -212,7 +247,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
     private IEnumerator ErrorRoutine()
     {
         _onError?.Invoke();
-        SetStatus("Sequência incorreta.", _colorStatusError);
+        SetStatus("ACCESS DENIED. WRONG SEQUENCE.", _colorStatusError);
 
         foreach (var e in _entries)
             e.Selector.PlayError();
@@ -230,7 +265,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
         ResetConnectButton(show: false);
         _focusedIndex = 0;
         FocusCurrent();
-        SetStatus("Insira a sequência de acesso", _colorStatusNormal);
+        SetStatus(PromptText, _colorStatusNormal);
     }
 
     private void FocusCurrent()
@@ -246,8 +281,8 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
             if (e.Selector.IsConfirmed) confirmed++;
 
         string msg = confirmed == 0
-            ? "Insira a sequência de acesso"
-            : $"{confirmed}/{_entries.Count} palavras confirmadas";
+            ? PromptText
+            : $"{confirmed}/{_entries.Count} WORDS CONFIRMED";
 
         SetStatus(msg, _colorStatusNormal);
     }
