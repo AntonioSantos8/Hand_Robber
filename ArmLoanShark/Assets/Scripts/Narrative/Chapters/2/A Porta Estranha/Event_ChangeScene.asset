@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChangeSceneEvent
   EventLabel: Novo Evento
   AutoAdvance: 1
-  MissionText: 'To do: Walk'
+  MissionText: Walk down the corridor again
   destinationId: 0
   sceneTag: 0
   fadeEffect: {fileID: 11400000, guid: fb084ff38d5802d419c952b62cb357d8, type: 2}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class PcBrowserUI : MonoBehaviour
@@ -115,6 +116,16 @@ public class PcBrowserUI : MonoBehaviour
         }
     }
 
+    // O SelectButtonMang seleciona um botão no EventSystem da cena assim que a página aparece; com ele
+    // selecionado, o Enter "apertava" esse botão (sempre o MAIL). O PC é navegado pelo PcButtonNavigator.
+    private void ReleaseEventSystem()
+    {
+        var eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject == null) return;
+        if (eventSystem.currentSelectedGameObject.transform.IsChildOf(transform))
+            eventSystem.SetSelectedGameObject(null);
+    }
+
     private void SwapPage(BrowserPage next)
     {
         if (_current != null)
@@ -133,6 +144,7 @@ public class PcBrowserUI : MonoBehaviour
         _current = next;
         Debug.Log($"[PC] {name}: SwapPage -> '{next.PageId}' ({next.Panel.name})");
         _current.Panel.SetActive(true);
+        ReleaseEventSystem();
         PageChanged?.Invoke(_current.PageId);
 
         var pageBehaviour = _current.Panel.GetComponentInChildren<IPcPageBehaviour>();

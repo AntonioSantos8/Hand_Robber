@@ -11757,7 +11757,7 @@ MonoBehaviour:
   - {fileID: 1929574624}
   - {fileID: 20766818}
   - {fileID: 2056360208}
-  searchingText: Find 3 ARMS ({0}/3)
+  searchingText: Find 3 arms ({0}/3)
   cutText: Cut off your own arm (hold E)
   deliverText: Deliver the arms to the loan sharks ({0}/{1})
   doneText: 
@@ -42208,10 +42208,10 @@ MonoBehaviour:
     CorrectAnswer: Steal
   - Selector: {fileID: 390761598}
     Options:
-    - Scythe
-    - Dagger
-    - Chainsaw
-    CorrectAnswer: Scythe
+    - Graves
+    - Chest
+    - Cabinet
+    CorrectAnswer: Graves
   _connectButton: {fileID: 1827640590}
   _connectButtonFocusScale: 1.08
   _connectButtonTweenDuration: 0.15
@@ -48746,10 +48746,10 @@ MonoBehaviour:
     CorrectAnswer: Steal
   - Selector: {fileID: 100374805}
     Options:
-    - Scythe
-    - Dagger
-    - Chainsaw
-    CorrectAnswer: Scythe
+    - Graves
+    - Chest
+    - Cabinet
+    CorrectAnswer: Graves
   _connectButton: {fileID: 1601236792}
   _connectButtonFocusScale: 1.08
   _connectButtonTweenDuration: 0.15

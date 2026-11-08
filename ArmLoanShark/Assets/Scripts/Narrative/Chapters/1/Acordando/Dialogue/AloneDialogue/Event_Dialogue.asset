@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
   EventLabel: Novo Evento
   AutoAdvance: 0
-  MissionText: 'To do: Explore your room'
+  MissionText: Look around your room
   Dialogue: {fileID: 11400000, guid: 2ff9efa328405c44497e150a93add9c6, type: 2}
   OnTrigger:
     m_PersistentCalls:

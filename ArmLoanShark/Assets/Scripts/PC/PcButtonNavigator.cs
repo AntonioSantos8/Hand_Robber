@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -41,6 +42,7 @@ public class PcButtonNavigator : MonoBehaviour
                 _originalScales[i] = _buttons[i].transform.localScale;
 
         _index = 0;
+        ReleaseEventSystem();
         Debug.Log($"[PC] {name}: SetButtons [{string.Join(", ", _buttons.ConvertAll(b => b != null ? b.name : "null"))}]");
         SelectCurrent();
     }
@@ -54,8 +56,9 @@ public class PcButtonNavigator : MonoBehaviour
 
     private void Update()
     {
-        if (_paused) return;
         if (_pc == null || _pc.CurrentState != PcController.PcState.InSession) return;
+        ReleaseEventSystem();
+        if (_paused) return;
         if (_buttons.Count == 0) return;
         if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Paused) return;
 
@@ -83,6 +86,18 @@ public class PcButtonNavigator : MonoBehaviour
     public void ConfirmCurrent()
     {
         if (!_paused) Confirm();
+    }
+
+    // A Main tem um EventSystem (no [UI], usado pelos menus) e o SelectButtonMang deixa o botão MAIL
+    // selecionado nele. Aí o Enter virava "Submit" do EventSystem no MAIL, antes deste navegador
+    // confirmar o botão destacado. Quem manda na tela do PC é este navegador e as páginas, então
+    // qualquer seleção do EventSystem dentro deste PC é solta.
+    private void ReleaseEventSystem()
+    {
+        var eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject == null) return;
+        if (eventSystem.currentSelectedGameObject.transform.IsChildOf(transform))
+            eventSystem.SetSelectedGameObject(null);
     }
 
     private void Move(int dir)

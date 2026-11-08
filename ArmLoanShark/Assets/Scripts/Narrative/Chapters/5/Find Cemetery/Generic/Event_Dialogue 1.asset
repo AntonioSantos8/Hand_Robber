@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
   EventLabel: DialogoPorta
   AutoAdvance: 1
+  MissionText: Go to the cemetery
   Dialogue: {fileID: 11400000, guid: 5a70a5488cf45f142a4707b1035d87e1, type: 2}
   OnTrigger:
     m_PersistentCalls:

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
   ChapterName: 4 - The Conversation
   SceneName: 
-  MissionText: 
+  MissionText: Talk to James, Jonas and Leandro
   Description: "Cena 2 ( Nosso protagonista conversa com 3 homens s\xE9rios colecionadores,
     onde nosso protagonista tem uma d\xEDvida com esses 3 homens)"
   DevSpawnTargetId: 1

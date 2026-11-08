@@ -67,7 +67,10 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
 Achar o cemitério no PC (`IsCemeteryFound`) é salvo. Há **dois PCs** na `Main`, cada um com seu Canvas (world space, 1920x1080).
 O visual fica no `PcScreenTheme` (adicionado sozinho pelo `PcBrowserUI.Awake`): reposiciona e reestiliza a UI da cena por código
 (a cena tem escalas tortas), monta moldura + efeito CRT e define os textos (mail, banco, deep web) em campos serializados.
-Objetos novos entram sempre como **últimos filhos**, para não mudar os IDs do save. A `Main` não tem EventSystem: o PC é só teclado.
+Objetos novos entram sempre como **últimos filhos**, para não mudar os IDs do save.
+A `Main` **tem** um EventSystem (`[UI]/EventSystem`, usado pelos menus de pause etc.), mas o PC não usa ele: o `PcScreenTheme` desliga o
+`GraphicRaycaster` do Canvas do PC (o mouse é tratado à mão, convertendo para a RenderTexture PSX) e o `PcButtonNavigator`/`PcBrowserUI`
+soltam qualquer seleção do EventSystem dentro do PC (o `SelectButtonMang` nos botões `1` seleciona o MAIL, e o Enter virava Submit nele).
 As fontes TMP do jogo têm atlas estático (só ASCII), então os textos da UI não podem ter acento nem símbolos fora do ASCII.
 
 ### UI
@@ -80,5 +83,8 @@ Estilo comum em `MenuStyle`/`MenuButtonFx`/`MenuFonts`. Opções no `PlayerPrefs
 ## Dev
 - `GameDirector._devMode` liga o `DevPlayUI` (F1) para pular capítulos (usa `SceneChapter.DevSpawnTargetId`).
 - Testes: `Assets/Tests/PlayMode/SavePlayModeTests.cs` (Test Runner, Play Mode).
+- **`git pull` com o Unity aberto (ou abrindo):** scripts novos podem ficar fora da compilação, e o Editor segue com a versão antiga
+  sem avisar direito (só um `CS0246` no Console). Confira `Library/ScriptAssemblies/Assembly-CSharp.dll` ou o Console;
+  para destravar, mova o script para outra pasta pelo Unity e volte (mantém o GUID).
 - Padrões: singletons `Instance` com limpeza no `OnDestroy`; DOTween com `DOKill` no `OnDisable`; checar objeto Unity destruído antes de chamar callbacks.
 - Arquivos soltos/legados: `Scripts/DesactiveScenes.cs`, `Scripts/SelectButtonMang.cs`, `Core/SoundManager.cs`, `Narrative/EventsFuncSO.cs`.

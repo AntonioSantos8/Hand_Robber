@@ -44,7 +44,7 @@ public class ArmQuest : MonoBehaviour
 
     [Header("Mission Text")]
     [Tooltip("{0} = braços que o jogador já tem.")]
-    [SerializeField] private string searchingText = "Find 3 ARMS ({0}/3)";
+    [SerializeField] private string searchingText = "Find 3 arms ({0}/3)";
     [SerializeField] private string cutText = "Cut off your own arm (hold E)";
     [Tooltip("{0} = entregues, {1} = total de entregas.")]
     [SerializeField] private string deliverText = "Deliver the arms to the loan sharks ({0}/{1})";

@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayCutsceneEvent
   EventLabel: Novo Evento
   AutoAdvance: 0
-  MissionText: Find 3 ARMS
+  MissionText: Find 3 arms
   directorId: CemeteryGate

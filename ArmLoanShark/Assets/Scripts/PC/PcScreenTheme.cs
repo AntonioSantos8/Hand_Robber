@@ -176,6 +176,11 @@ public class PcScreenTheme : MonoBehaviour
         _navigator = _browser.Navigator;
         MenuStyle.EnsureFonts();
 
+        // O mouse do PC é tratado aqui (UpdatePointer), com a posição convertida pra RenderTexture PSX.
+        // O raycaster do Canvas deixaria o EventSystem da cena clicar nos botões com a posição errada.
+        foreach (var raycaster in GetComponentsInParent<UnityEngine.UI.GraphicRaycaster>(true))
+            raycaster.enabled = false;
+
         foreach (var page in _browser.Pages)
         {
             if (page?.Panel != null) StylePage(page, FindStyle(page.PageId));
@@ -567,53 +572,72 @@ public class PcScreenTheme : MonoBehaviour
 
     private void StyleDeepWeb(RectTransform page)
     {
+        // A foto é a imagem com a maior textura; o resto (ex.: "Panel" com o sprite padrão do Unity) vira fundo.
+        // Antes a "foto" era a primeira imagem com sprite, que era o fundo: virava uma barra branca, e a foto
+        // de verdade ficava com a escala torta da cena, cobrindo a tela.
         TMP_Text heading = null;
         Image photo = null;
+        float photoArea = 0f;
         for (int i = 0; i < page.childCount; i++)
         {
             var child = page.GetChild(i);
-            var image = child.GetComponent<Image>();
-            if (image != null && image.sprite == null)
-            {
-                Fill(child);
-                SetFlat(image, DeepBg);
-            }
-            else if (image != null && photo == null) photo = image;
             if (heading == null) heading = child.GetComponent<TMP_Text>();
+            var image = child.GetComponent<Image>();
+            if (image == null || image.sprite == null) continue;
+            float area = image.sprite.rect.width * image.sprite.rect.height;
+            if (area > photoArea) { photo = image; photoArea = area; }
+        }
+        for (int i = 0; i < page.childCount; i++)
+        {
+            var image = page.GetChild(i).GetComponent<Image>();
+            if (image == null || image == photo) continue;
+            Fill(image.transform);
+            SetFlat(image, DeepBg);
         }
 
         float top = ContentTop;
-        const float photoWidth = 860f;
+        float bottom = Height - BottomBar - 40f;
+        const float photoWidth = 900f;
         if (photo != null)
         {
-            Place(photo.transform, new Vector2(0f, 1f), new Vector2(Margin, -top), new Vector2(photoWidth, 694f));
+            Place(photo.transform, new Vector2(0f, 1f), new Vector2(Margin, -top), new Vector2(photoWidth, bottom - top));
             photo.preserveAspect = true;
-            photo.color = Color.white;
+            photo.color = new Color(0.85f, 0.85f, 0.85f, 1f);
             var frame = photo.GetComponent<Outline>();
             if (frame == null) frame = photo.gameObject.AddComponent<Outline>();
-            frame.effectColor = Red;
-            frame.effectDistance = new Vector2(8f, -8f);
+            frame.effectColor = DarkRed;
+            frame.effectDistance = new Vector2(5f, -5f);
         }
 
-        float x = Margin + photoWidth + 60f;
+        // Coluna de texto à direita da foto.
+        float x = Margin + photoWidth + 70f;
         float width = Width - x - Margin;
+        float y = top + 10f;
         if (heading != null)
         {
-            Restyle(heading, 92f, Red, TextAlignmentOptions.TopLeft, horror: true);
+            Restyle(heading, 76f, Red, TextAlignmentOptions.TopLeft, horror: true);
             heading.text = deepTitle;
             heading.textWrappingMode = TextWrappingModes.Normal;
             heading.overflowMode = TextOverflowModes.Overflow;
-            Place(heading.transform, new Vector2(0f, 1f), new Vector2(x, -top), new Vector2(width, 320f));
+            Place(heading.transform, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(width, 260f));
         }
+        y += 280f;
 
         var root = Container("DeepWebText", page);
-        var subtitle = Text("Subtitle", root, deepSubtitle, 46f, TextMain, TextAlignmentOptions.Left);
-        Place(subtitle.transform, new Vector2(0f, 1f), new Vector2(x, -top - 340f), new Vector2(width, 60f));
+        var rule = MenuStyle.AddImage(MenuStyle.NewRect("Rule", root), DarkRed);
+        Place(rule.transform, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(width, 4f));
+        y += 30f;
+
+        var subtitle = Text("Subtitle", root, deepSubtitle, 48f, TextMain, TextAlignmentOptions.Left);
+        Place(subtitle.transform, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(width, 64f));
+        y += 90f;
+
         var body = Paragraph("Body", root, deepBody, 44f, TextSoft);
-        Place(body.transform, new Vector2(0f, 1f), new Vector2(x, -top - 420f), new Vector2(width, 220f));
-        var warning = Text("Warning", root, deepWarning, 56f, Red, TextAlignmentOptions.Left);
+        Place(body.transform, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(width, 190f));
+
+        var warning = Text("Warning", root, deepWarning, 56f, Red, TextAlignmentOptions.BottomLeft);
         warning.textWrappingMode = TextWrappingModes.Normal;
-        Place(warning.transform, new Vector2(0f, 1f), new Vector2(x, -top - 660f), new Vector2(width, 140f));
+        Place(warning.transform, new Vector2(0f, 1f), new Vector2(x, -(bottom - 150f)), new Vector2(width, 150f));
         warning.DOFade(0.4f, 1.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetTarget(this);
     }
 

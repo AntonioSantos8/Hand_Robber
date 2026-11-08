@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
   ChapterName: 5 - Find Cemetery
   SceneName: 
-  MissionText: Use pc to find the cemetery
+  MissionText: Sit at your PC and look for a cemetery
   Description: 
   DevSpawnTargetId: 2
   Events:
