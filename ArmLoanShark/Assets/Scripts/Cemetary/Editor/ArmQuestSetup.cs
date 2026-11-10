@@ -31,12 +31,13 @@ public static class ArmQuestSetup
     // Lugares livres dentro do cemitério (x, z no mundo): pátio e fim do corredor.
     private static readonly Vector2[] ArmSpots = { new Vector2(26f, 95f), new Vector2(46f, 170f) };
 
-    // Pontos livres pros braços sortearem: pátio, corredor e a sala da cova.
+    // Pontos pros braços sortearem: abertos, na beira dos caminhos, longe de árvores, lápides e covas
+    // (os mesmos que estão na cena desde 10/11/2026).
     private static readonly Vector2[] SpawnSpots =
     {
-        new Vector2(37f, 100f), new Vector2(37f, 68f), new Vector2(47f, 110f), new Vector2(57f, 64f),
-        new Vector2(53f, 82f), new Vector2(39f, 151f), new Vector2(45f, 125f), new Vector2(47f, 169f),
-        new Vector2(74f, 167f), new Vector2(90f, 167f)
+        new Vector2(44f, 76f), new Vector2(39f, 99.5f), new Vector2(47f, 89f), new Vector2(45f, 122f),
+        new Vector2(42f, 146f), new Vector2(44f, 168f), new Vector2(66f, 167f), new Vector2(82f, 167f),
+        new Vector2(64f, 134f), new Vector2(84f, 134f), new Vector2(35f, 88f), new Vector2(52f, 80f)
     };
 
     private const float ArmScale = 1.5f;

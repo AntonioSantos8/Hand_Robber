@@ -88,6 +88,8 @@ public class SaveSlotMenu : MenuPanel
     {
         _leaving = true;
         SaveSlots.Current = _selected + 1;
+        GameAudio.PlayUI(Sfx.UiClick, 0.7f);
+        GameAudio.PlayUI(Sfx.TransitionOut, 0.55f);
 
         _fade.gameObject.SetActive(true);
         _fade.DOFade(1f, 0.6f).SetUpdate(true).OnComplete(() => SceneManager.LoadScene(GameScene));
@@ -99,6 +101,7 @@ public class SaveSlotMenu : MenuPanel
     {
         if (!_tiles[_selected].HasSave) return;
         _confirming = true;
+        GameAudio.PlayUI(Sfx.Denied, 0.5f);
         _confirmText.text = $"Delete the save in slot {_selected + 1:00}?";
         _confirm.gameObject.SetActive(true);
         _confirm.alpha = 0f;
@@ -114,6 +117,7 @@ public class SaveSlotMenu : MenuPanel
     private void DeleteSelected()
     {
         SaveSlots.Delete(_selected + 1);
+        GameAudio.PlayUI(Sfx.DirtRustle, 0.5f);
         CloseConfirm();
         Refresh();
         Select(_selected, instant: true);
@@ -123,6 +127,7 @@ public class SaveSlotMenu : MenuPanel
 
     private void Select(int index, bool instant = false)
     {
+        if (!instant && index != _selected) GameAudio.PlayUI(Sfx.UiHover, 0.35f);
         _selected = index;
         for (int i = 0; i < _tiles.Count; i++)
         {

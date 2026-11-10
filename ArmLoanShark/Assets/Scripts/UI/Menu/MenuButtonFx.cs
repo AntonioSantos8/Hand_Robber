@@ -22,6 +22,7 @@ public class MenuButtonFx
     private readonly RectTransform _labelRect;
     private readonly float _baseSpacing;
     private readonly Color _baseColor;
+    private bool _highlighted;
 
     public MenuButtonFx(RectTransform rect, TMP_Text label)
     {
@@ -45,6 +46,10 @@ public class MenuButtonFx
 
     public void SetHighlighted(bool on)
     {
+        // Som só quando o destaque muda (os menus chamam isso pra todos os botões a cada troca).
+        if (on && !_highlighted) GameAudio.PlayUI(Sfx.UiHover, 0.35f);
+        _highlighted = on;
+
         Rect.DOKill();
         Rect.DOAnchorPosX(BasePosition.x + (on ? HoverShift : 0f), 0.35f).SetEase(Ease.OutCubic).SetUpdate(true);
 
@@ -61,6 +66,7 @@ public class MenuButtonFx
     /// <summary>Volta pro normal na hora, sem mexer na posição.</summary>
     public void ResetHighlight()
     {
+        _highlighted = false;
         Label.DOKill();
         Label.color = _baseColor;
         Label.characterSpacing = _baseSpacing;
@@ -70,6 +76,7 @@ public class MenuButtonFx
 
     public void Press()
     {
+        GameAudio.PlayUI(Sfx.UiClick, 0.6f);
         _labelRect.DOKill(true);
         _labelRect.DOPunchScale(Vector3.one * -0.08f, 0.22f, 8, 0.6f).SetUpdate(true);
     }

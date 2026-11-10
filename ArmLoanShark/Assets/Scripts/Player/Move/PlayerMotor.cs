@@ -85,7 +85,7 @@ public class PlayerMotor : MonoBehaviour
         if (footstepSource != null) source.outputAudioMixerGroup = footstepSource.outputAudioMixerGroup;
 
         var lowPass = feet.gameObject.AddComponent<AudioLowPassFilter>();
-        lowPass.cutoffFrequency = 3200f;
+        lowPass.cutoffFrequency = 4500f;
         return source;
     }
 
@@ -116,7 +116,9 @@ public class PlayerMotor : MonoBehaviour
 
     private void CheckGround()
     {
-        IsGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, settings.groundMask);
+        // O groundMask só tem a layer Floor (pisos de dentro); o terreno do cemitério e outros chãos estão
+        // na Default. O isGrounded do CharacterController cobre esses, senão os passos nunca tocavam lá.
+        IsGrounded = _controller.isGrounded || Physics.CheckSphere(groundCheck.position, groundDistance, settings.groundMask);
         if (IsGrounded && _velocity.y < 0f)
             _velocity.y = -2f;
     }
@@ -251,7 +253,7 @@ public class PlayerMotor : MonoBehaviour
             Vector3 feet = groundCheck != null ? groundCheck.position : transform.position;
             _feetSource.transform.position = feet + transform.right * (_leftFoot ? -0.15f : 0.15f);
             _feetSource.pitch = (IsRunning ? 1.1f : 1.0f) * Random.Range(0.94f, 1.06f);
-            _feetSource.PlayOneShot(clip, IsRunning ? 0.4f : 0.25f);
+            _feetSource.PlayOneShot(clip, IsRunning ? 0.85f : 0.6f);
             _stepTimer = 1f / stepRate;
         }
     }

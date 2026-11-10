@@ -70,6 +70,7 @@ public class OptionsMenu : MenuPanel
     {
         var row = _rows[index];
         row.Change(step);
+        GameAudio.PlayUI(Sfx.UiClick, 0.5f);
         RefreshValues();
 
         var punched = row.Value.gameObject.activeSelf ? row.Value.rectTransform : row.Label.rectTransform;
@@ -87,6 +88,7 @@ public class OptionsMenu : MenuPanel
 
     private void Select(int index, bool instant = false)
     {
+        if (!instant && index != _selected) GameAudio.PlayUI(Sfx.UiHover, 0.35f);
         _selected = index;
         for (int i = 0; i < _rows.Count; i++)
         {

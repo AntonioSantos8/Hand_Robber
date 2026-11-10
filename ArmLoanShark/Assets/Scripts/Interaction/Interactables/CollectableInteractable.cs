@@ -11,6 +11,12 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     [SerializeField] private bool destroyOnCollect = true;
     [SerializeField] private bool advanceOnCollect = true;
 
+    public enum CollectSound { Item, Flesh, None }
+    [Header("Audio")]
+    [Tooltip("Som ao pegar. Flesh = som molhado (braços). Ignorado se Collect Clip estiver preenchido.")]
+    [SerializeField] private CollectSound collectSound = CollectSound.Item;
+    [SerializeField] private AudioClip collectClip;
+
     private bool _collected;
     private Vector3 _baseScale;
     public bool IsCollected => _collected;
@@ -25,6 +31,7 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
         if (item == null || _collected || Inventory.Instance == null) return;
 
         _collected = true;
+        PlayCollectSound();
 
         Inventory.Instance.AddItem(item);
 
@@ -34,6 +41,13 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
 
         if (advanceOnCollect)
             GameDirector.Instance.AdvanceEvent();
+    }
+
+    private void PlayCollectSound()
+    {
+        if (collectClip != null) { GameAudio.PlayAt(collectClip, transform.position, 1f, 1.5f, 15f); return; }
+        if (collectSound == CollectSound.None) return;
+        GameAudio.PlayAt(collectSound == CollectSound.Flesh ? Sfx.FleshPickup : Sfx.Pickup, transform.position, 0.9f, 1.5f, 15f);
     }
 
     public void OnFocus()

@@ -94,6 +94,9 @@ public static class ProceduralSounds
         return (transient + body + low) * attack * gain;
     }
 
+    /// <summary>Mesmo reverb dos passos, pros sons do <see cref="SoundLibrary"/> (áudio em 44.1 kHz).</summary>
+    internal static void AddRoomReverb(float[] data, float wet) => AddRoom(data, wet);
+
     // Reverb simples (Schroeder): 4 ecos que se repetem e escurecem + um difusor. Tira a secura.
     private static void AddRoom(float[] data, float wet)
     {

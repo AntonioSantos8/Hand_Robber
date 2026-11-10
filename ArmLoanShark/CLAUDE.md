@@ -58,6 +58,9 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
 
 ### Cemitério (`Scripts/Cemetary`)
 - `CemetaryHunt`: monstro com NavMesh (patrulha → perseguição → jumpscare por Timeline → reset). `CemetaryManager` + `HidingSpot`: esconder em covas.
+- 9 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..8)`): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
+  cruz `Lapide` e `HidingPoint`/`ExitPoint`. Mexeu no terreno? **Rebake do NavMeshSurface** (`Terrain`, `NavMesh-Terrain.asset`), senão o monstro anda por cima dos buracos.
+- Braços: deitados, ~1,25 m, com `ArmLight` (luz fraca) de filho; o `ArmSpawner` sorteia entre 12 `SpawnPoints` e mantém a altura do braço em relação ao chão.
 - `ArmQuest`: máquina de estados (Searching → WaitingReveal → Reveal → CutArm (segurar E) → Deliver → Done), derivada do inventário e das entregas,
   por isso sobrevive ao save. No fim: diálogo final → `PlayerShotDeath` → `BloodGameOver`. `ArmSpawner` sorteia a posição dos braços.
 - Editor: `Tools > Hand Robber > Setup Arm Quest / Setup Arm Spawns`.
@@ -78,11 +81,19 @@ UI montada **por código** (sem prefab): `MainMenu` (se instala sozinho na cena 
 Estilo comum em `MenuStyle`/`MenuButtonFx`/`MenuFonts`. Opções no `PlayerPrefs` via `GameOptions`.
 
 ### Áudio
-`SFXManager.PlaySFX(AudioSource)` para UnityEvents; `ProceduralSounds` gera passos/respiração/zumbido por código quando não há AudioClip.
+O projeto quase não tem arquivos de áudio: os sons são **sintetizados por código**.
+- `SoundLibrary` (enum `Sfx` + `Ambience`): gera e guarda os efeitos (UI, portas, itens, carne, serra, susto, coração, PC, corvo/coruja...) e os loops de ambiente.
+  `ProceduralSounds` continua com passos/respiração/zumbido. Pré-gerados um por frame logo depois de abrir o jogo (`SoundLibrary.Warmup`).
+- `GameAudio.Play2D / PlayAt / PlayUI` toca sem AudioSource na cena (pool no `GameAudioHost`, sobrevive à troca de cena; `PlayUI` toca com o jogo pausado).
+- `AmbienceController` (se instala sozinho): loop por área (detectada pelo `ActiveSceneRoot`/alvo de transição mais perto) + sons soltos aleatórios; abaixa no pause e some no game over.
+- `DirectorAudioCue`: sons em tempos de uma Timeline (portão do cemitério, porta do corredor, jumpscare, acordar) — as Timelines não têm Audio Track.
+- Volume geral = `AudioListener.volume` (opção do menu). `SFXManager.PlaySFX(AudioSource)` continua para UnityEvents.
 
 ## Dev
 - `GameDirector._devMode` liga o `DevPlayUI` (F1) para pular capítulos (usa `SceneChapter.DevSpawnTargetId`).
 - Testes: `Assets/Tests/PlayMode/SavePlayModeTests.cs` (Test Runner, Play Mode).
+- **Testar em Play Mode sobrescreve o save** (`OnApplicationQuit` salva): faça backup de `%USERPROFILE%/AppData/LocalLow/DefaultCompany/ArmLoanShark` antes.
+  Com o Editor sem foco o Play trava no frame 1-2 (`Run In Background` está desligado); dá pra ligar só em runtime com `Application.runInBackground = true`.
 - **`git pull` com o Unity aberto (ou abrindo):** scripts novos podem ficar fora da compilação, e o Editor segue com a versão antiga
   sem avisar direito (só um `CS0246` no Console). Confira `Library/ScriptAssemblies/Assembly-CSharp.dll` ou o Console;
   para destravar, mova o script para outra pasta pelo Unity e volte (mantém o GUID).

@@ -16,6 +16,11 @@ public class PuzzleInteractable : MonoBehaviour, IInteractable
     [SerializeField] private GameObject activateOnSolve;
     [SerializeField] private GameObject deactivateOnSolve;
 
+    [Header("Audio")]
+    [Tooltip("Som ao usar o item. Vazio = batida gerada por código (FleshThud se Fleshy).")]
+    [SerializeField] private AudioClip solveClip;
+    [SerializeField] private bool fleshy;
+
     private bool _solved = false;
     public bool IsSolved => _solved;
 
@@ -36,10 +41,13 @@ public class PuzzleInteractable : MonoBehaviour, IInteractable
         if (!Inventory.Instance.HasItem(requiredItemId))
         {
             Debug.Log($"[Puzzle] Precisa do item: {requiredItemId}");
+            GameAudio.Play2D(Sfx.Denied, 0.5f);
             return;
         }
 
         _solved = true;
+        if (solveClip != null) GameAudio.PlayAt(solveClip, transform.position, 1f, 1.5f, 15f);
+        else GameAudio.PlayAt(fleshy ? Sfx.FleshThud : Sfx.ItemUse, transform.position, 0.9f, 1.5f, 15f);
         if (consumeItem) Inventory.Instance.RemoveItemById(requiredItemId);
 
         if (activateOnSolve != null) activateOnSolve.SetActive(true);

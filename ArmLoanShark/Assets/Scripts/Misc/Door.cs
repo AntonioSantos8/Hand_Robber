@@ -57,6 +57,10 @@ public class Door : MonoBehaviour, IInteractable
         audioSource.loop = false;
         audioSource.volume = .8f;
         audioSource.spatialBlend = 1;
+        audioSource.playOnAwake = false;
+        audioSource.rolloffMode = AudioRolloffMode.Linear;
+        audioSource.minDistance = 1.5f;
+        audioSource.maxDistance = 20f;
     }
 
     public void OpenDoor(bool useLimitation = false)
@@ -64,7 +68,7 @@ public class Door : MonoBehaviour, IInteractable
         bool isTweening = currentTween != null && currentTween.IsActive() && currentTween.IsPlaying();
         if (!useLimitation || !isTweening)
         {
-            PlaySound(openOverride, soundManager.OpenDoor);
+            PlaySound(openOverride, soundManager != null ? soundManager.OpenDoor : null, Sfx.DoorOpen);
         }
         label = SetInteractionText();
         currentTween = pivot.DOLocalRotate(openRotation, time).OnComplete(() => currentTween = null);
@@ -77,7 +81,7 @@ public class Door : MonoBehaviour, IInteractable
         bool isTweening = currentTween != null && currentTween.IsActive() && currentTween.IsPlaying();
         if (!useLimitation || !isTweening)
         {
-            PlaySound(closeOverride, soundManager.CloseDoor);
+            PlaySound(closeOverride, soundManager != null ? soundManager.CloseDoor : null, Sfx.DoorClose);
         }
         label = SetInteractionText();
         currentTween = pivot.DOLocalRotate(closeRotation, time).OnComplete(() => currentTween = null);
@@ -85,9 +89,17 @@ public class Door : MonoBehaviour, IInteractable
         isOpen = false;
     }
 
-    void PlaySound(AudioClip overrideClip, AudioClip defaultClip)
+    // Sem clip no Inspector (o SoundManager não serializa os dele), usa o rangido gerado por código.
+    void PlaySound(AudioClip overrideClip, AudioClip defaultClip, Sfx fallback)
     {
-        audioSource.PlayOneShot(overrideClip != null ? overrideClip : defaultClip);
+        if (audioSource == null) return;
+        var clip = overrideClip != null ? overrideClip : defaultClip;
+        if (clip == null)
+        {
+            clip = SoundLibrary.Get(fallback);
+            audioSource.pitch = Random.Range(0.93f, 1.07f);
+        }
+        audioSource.PlayOneShot(clip);
     }
 
     public void OnFocus()

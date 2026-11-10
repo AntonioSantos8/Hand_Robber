@@ -110,6 +110,7 @@ public class PauseMenuUI : MonoBehaviour
         _isOpen      = true;
         _isAnimating = true;
         _confirming  = false;
+        GameAudio.PlayUI(Sfx.UiOpen, 0.5f);
 
         _previousState = GameDirector.Instance != null ? GameDirector.Instance.CurrentState : GameState.Exploring;
         _previousCursorLock = Cursor.lockState;
@@ -145,6 +146,7 @@ public class PauseMenuUI : MonoBehaviour
         if (!_isOpen || _isAnimating) return;
         _isOpen      = false;
         _isAnimating = true;
+        GameAudio.PlayUI(Sfx.UiClose, 0.45f);
 
         foreach (var button in _buttons) button.Exit();
         _overlay.DOKill();
@@ -227,6 +229,7 @@ public class PauseMenuUI : MonoBehaviour
 
         DOTween.Kill(this);
         Time.timeScale = 1f;
+        GameAudio.PlayUI(Sfx.TransitionOut, 0.5f);
         SceneManager.LoadScene("Menu");
     }
 

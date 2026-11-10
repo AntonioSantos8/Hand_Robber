@@ -38,6 +38,16 @@ public class CemetaryHunt : MonoBehaviour
     [Tooltip("De quanto em quanto tempo o monstro recalcula o caminho até o jogador durante a perseguição.")]
     [SerializeField] private float chaseRepathInterval = 0.2f;
 
+    [Header("Tension Audio")]
+    [Tooltip("Batida do coração do jogador: começa a essa distância do monstro e acelera chegando perto.")]
+    [SerializeField] private float heartbeatDistance = 22f;
+    [SerializeField, Range(0f, 1f)] private float heartbeatVolume = 0.7f;
+    [Tooltip("Tempo mínimo entre dois sustos de \"ele te viu\" (grito + acorde).")]
+    [SerializeField] private float chaseStingerCooldown = 10f;
+    private float heartbeatTimer;
+    private float heartbeatLevel;
+    private float nextChaseStingerTime;
+
     [Header("Patrol")]
     [SerializeField] private float patrolWaitTime = 2f;
     [Tooltip("Se ficar parado esse tempo sem chegar no ponto de patrulha, desiste e escolhe outro.")]
@@ -145,6 +155,30 @@ public class CemetaryHunt : MonoBehaviour
         breathSource.volume = Mathf.MoveTowards(breathSource.volume, volume, Time.deltaTime * 0.5f);
     }
 
+    // Coração do jogador: mais rápido e mais alto quanto mais perto o monstro (e no máximo na perseguição).
+    // Some escondido longe dele e para junto com o pause/cutscene.
+    private void UpdateHeartbeat()
+    {
+        if (Time.timeScale == 0f || playerT == null) return;
+
+        float target = 0f;
+        if (IsExploring() && !jumpscarePlaying)
+        {
+            float distance = DistanceToPlayer();
+            target = Mathf.Clamp01(1f - distance / Mathf.Max(heartbeatDistance, 0.1f));
+            if (state == BullyStates.Run) target = Mathf.Max(target, 0.85f);
+        }
+        heartbeatLevel = Mathf.MoveTowards(heartbeatLevel, target, Time.deltaTime * 0.6f);
+        if (heartbeatLevel < 0.05f) { heartbeatTimer = 0f; return; }
+
+        heartbeatTimer -= Time.deltaTime;
+        if (heartbeatTimer > 0f) return;
+
+        float bpm = Mathf.Lerp(62f, 150f, heartbeatLevel);
+        heartbeatTimer = 60f / bpm;
+        GameAudio.Play2D(Sfx.Heartbeat, heartbeatVolume * Mathf.Lerp(0.25f, 1f, heartbeatLevel), 0.02f);
+    }
+
     // O objeto raiz tem um Animator vazio (usado só pela Timeline do jumpscare). O Animator
     // que tem as animações de andar/correr fica no modelo, em um objeto filho.
     private Animator FindBodyAnimator()
@@ -230,6 +264,7 @@ public class CemetaryHunt : MonoBehaviour
 
     private void StartJumpscare()
     {
+        GameAudio.Play2D(Sfx.Jumpscare, 1f, 0f);
         jumpscarePlaying = true;
         Halt();
         LockPlayer();
@@ -280,6 +315,7 @@ public class CemetaryHunt : MonoBehaviour
     private void Update()
     {
         UpdateBreath();
+        UpdateHeartbeat();
 
         if (playerT == null || !canMove || patrolPoints.Length == 0 || jumpscarePlaying || !IsExploring())
         {
@@ -510,6 +546,13 @@ public class CemetaryHunt : MonoBehaviour
 
     private void StartRun()
     {
+        // Começou a perseguir: grito do monstro + acorde de susto (não a cada repath, só quando "acha" o jogador).
+        if (Time.time >= nextChaseStingerTime && IsExploring())
+        {
+            nextChaseStingerTime = Time.time + chaseStingerCooldown;
+            GameAudio.PlayAt(Sfx.MonsterScreech, transform.position + Vector3.up * 1.2f, 1f, 3f, 40f);
+            GameAudio.Play2D(Sfx.Stinger, 0.75f, 0f);
+        }
         PlayAnimation("Run", runStateName);
         agent.speed = recepSo.runSpeed;
         SetStopped(false);

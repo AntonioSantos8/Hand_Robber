@@ -77,10 +77,13 @@ public class PcController : MonoBehaviour, IInteractable
     public void OnFocus() { }
     public void OnLoseFocus() { }
 
+    private Vector3 SoundPosition => _screen != null ? _screen.transform.position : transform.position;
+
     public void TurnOn()
     {
         if (CurrentState != PcState.Off) return;
         CurrentState = PcState.On;
+        GameAudio.PlayAt(Sfx.PcBoot, SoundPosition, 0.8f, 1f, 12f, 0f);
         StartPowerRoutine(BootRoutine());
     }
 
@@ -88,6 +91,7 @@ public class PcController : MonoBehaviour, IInteractable
     {
         if (CurrentState != PcState.On) return;
         CurrentState = PcState.Off;
+        GameAudio.PlayAt(Sfx.PcShutdown, SoundPosition, 0.8f, 1f, 12f, 0f);
         StartPowerRoutine(ShutdownRoutine());
     }
 
@@ -99,6 +103,7 @@ public class PcController : MonoBehaviour, IInteractable
             TurnOn();
 
         CurrentState = PcState.InSession;
+        GameAudio.Play2D(Sfx.ChairCreak, 0.6f);
 
         GameDirector.Instance.SetState(GameState.Cutscene);
         _player.UnlockCursor();
@@ -114,6 +119,7 @@ public class PcController : MonoBehaviour, IInteractable
     {
         if (CurrentState != PcState.InSession) return;
         CurrentState = PcState.On;
+        GameAudio.Play2D(Sfx.ChairCreak, 0.5f);
 
         if (_pcVirtualCamera != null)
             _pcVirtualCamera.Priority = 0;

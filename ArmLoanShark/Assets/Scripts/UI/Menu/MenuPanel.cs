@@ -51,6 +51,7 @@ public abstract class MenuPanel : MonoBehaviour
         if (IsOpen) return;
         IsOpen = true;
         _openedFrame = Time.frameCount;
+        GameAudio.PlayUI(Sfx.UiOpen, 0.45f);
 
         Root.gameObject.SetActive(true);
         _group.DOKill();
@@ -64,6 +65,7 @@ public abstract class MenuPanel : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        GameAudio.PlayUI(Sfx.UiBack, 0.5f);
 
         _group.DOKill();
         _group.DOFade(0f, 0.22f).SetEase(Ease.InQuad).SetUpdate(true).OnComplete(() =>

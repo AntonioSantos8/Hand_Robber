@@ -84,6 +84,8 @@ public class ArmQuest : MonoBehaviour
     private bool finalDialoguePending;
     private float finalDialogueTimer;
     private EventsFunc eventsFunc;
+    private AudioSource sawSource;
+    private int lastObtained = -1;
 
     private int TotalArms => armsToFind + 1;
 
@@ -107,6 +109,12 @@ public class ArmQuest : MonoBehaviour
     private void Awake()
     {
         if (cutProgressBar != null) cutProgressBar.gameObject.SetActive(false);
+        sawSource = GameAudio.CreateLoopSource(transform, Sfx.SawLoop, spatial: false, name: "CutArmAudio");
+    }
+
+    private void OnDisable()
+    {
+        if (sawSource != null) sawSource.Stop();
     }
 
     private void Update()
@@ -116,6 +124,7 @@ public class ArmQuest : MonoBehaviour
         int delivered = CountDelivered();
         int obtained = CountHeld() + delivered;
         Resync(obtained, delivered);
+        if (stage != Stage.CutArm) UpdateSawSound(false);
 
         switch (stage)
         {
@@ -151,6 +160,11 @@ public class ArmQuest : MonoBehaviour
 
     private void UpdateSearching(int obtained)
     {
+        // Achou mais um braço jogando (não no load): batida grave de susto.
+        if (lastObtained >= 0 && obtained > lastObtained && IsExploring())
+            GameAudio.Play2D(Sfx.StingerLow, 0.7f, 0f);
+        lastObtained = obtained;
+
         if (obtained != shownArms)
         {
             shownArms = obtained;
@@ -179,6 +193,8 @@ public class ArmQuest : MonoBehaviour
         }
 
         GameDirector.Instance?.SetState(GameState.Cutscene);
+        GameAudio.Play2D(Sfx.Stinger, 0.8f, 0f);
+        GameAudio.Play2D(Sfx.Drone, 0.6f, 0f);
         revealCutscene.time = 0;
         revealCutscene.Play();
     }
@@ -215,16 +231,25 @@ public class ArmQuest : MonoBehaviour
 
     private void UpdateCutArm()
     {
-        if (!IsExploring()) return;
+        if (!IsExploring())
+        {
+            UpdateSawSound(false);
+            return;
+        }
 
         float target = Mathf.Max(cutHoldSeconds, 0.01f);
-        if (Input.GetKey(cutKey))
+        bool cutting = Input.GetKey(cutKey);
+        if (cutting)
             SetCutProgress(cutHold + Time.deltaTime);
         else if (cutHold > 0f)
             SetCutProgress(Mathf.Max(0f, cutHold - Time.deltaTime * 2f));
+        UpdateSawSound(cutting);
 
         if (cutHold < target) return;
 
+        UpdateSawSound(false);
+        GameAudio.Play2D(Sfx.ArmCut, 1f, 0f);
+        GameAudio.Play2D(Sfx.Tinnitus, 0.6f, 0f);
         SetCutProgress(0f);
         stage = Stage.Deliver;
         shownDelivered = -1;
@@ -302,6 +327,21 @@ public class ArmQuest : MonoBehaviour
             }
         }
         return best;
+    }
+
+    // Serra tocando enquanto segura a tecla: fica mais alta e mais rápida conforme o corte avança.
+    private void UpdateSawSound(bool cutting)
+    {
+        if (sawSource == null) return;
+        if (!cutting)
+        {
+            if (sawSource.isPlaying) sawSource.Stop();
+            return;
+        }
+        float progress = Mathf.Clamp01(cutHold / Mathf.Max(cutHoldSeconds, 0.01f));
+        sawSource.volume = Mathf.Lerp(0.5f, 1f, progress);
+        sawSource.pitch = Mathf.Lerp(0.9f, 1.25f, progress);
+        if (!sawSource.isPlaying) sawSource.Play();
     }
 
     private void SetCutProgress(float hold)

@@ -52,6 +52,7 @@ public class BloodGameOver : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         Time.timeScale = 1f;
+        GameAudio.PlayUI(Sfx.TransitionOut, 0.5f);
 
         if (Application.CanStreamedLevelBeLoaded(MenuScene))
             SceneManager.LoadScene(MenuScene);
@@ -73,9 +74,11 @@ public class BloodGameOver : MonoBehaviour
         // Pancada: clarão vermelho e os respingos estourando na tela, um atrás do outro.
         _sequence.Append(_flood.DOFade(0.45f, 0.08f));
         _sequence.Append(_flood.DOFade(0.12f, 0.5f).SetEase(Ease.OutQuad));
+        GameAudio.PlayUI(Sfx.StingerLow, 0.9f);
         float time = 0.05f;
         foreach (RectTransform splat in _splatterRoot)
         {
+            _sequence.InsertCallback(time, () => GameAudio.PlayUI(Sfx.Splat, Random.Range(0.55f, 0.8f)));
             var image = splat.GetComponent<RawImage>();
             _sequence.Insert(time, image.DOFade(0.95f, 0.06f));
             _sequence.Insert(time, splat.DOScale(1f, 0.18f).SetEase(Ease.OutBack));
@@ -88,6 +91,7 @@ public class BloodGameOver : MonoBehaviour
 
         // Escurece tudo e mostra o texto.
         _sequence.Insert(2.6f, _flood.DOFade(0.88f, 1.8f).SetEase(Ease.InSine));
+        _sequence.InsertCallback(2.4f, () => GameAudio.PlayUI(Sfx.Drone, 0.7f));
         _sequence.Insert(4.2f, _title.DOFade(1f, 1.2f));
         _sequence.Insert(4.2f, _title.rectTransform.DOScale(1f, 1.6f).SetEase(Ease.OutQuad));
         _sequence.Insert(6.0f, _hint.DOFade(0.7f, 0.8f));

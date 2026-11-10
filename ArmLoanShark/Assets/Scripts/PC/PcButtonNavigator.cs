@@ -76,6 +76,7 @@ public class PcButtonNavigator : MonoBehaviour
         if (index < 0) return false;
         if (index == _index) return true;
 
+        GameAudio.Play2D(Sfx.PcKey, 0.3f);
         DeselectCurrent();
         _index = index;
         Debug.Log($"[PC] {name}: Select (mouse) -> index {_index} ({button.name})");
@@ -102,6 +103,7 @@ public class PcButtonNavigator : MonoBehaviour
 
     private void Move(int dir)
     {
+        GameAudio.Play2D(Sfx.PcKey, 0.45f);
         DeselectCurrent();
         _index = (_index + dir + _buttons.Count) % _buttons.Count;
         Debug.Log($"[PC] {name}: Move({dir}) -> index {_index} ({CurrentButton()?.name})");
@@ -113,7 +115,11 @@ public class PcButtonNavigator : MonoBehaviour
         var btn = CurrentButton();
         Debug.Log($"[PC] {name}: Confirm index {_index} ({(btn != null ? btn.name : "null")}, interactable {(btn != null && btn.interactable)})");
         if (btn != null && btn.interactable)
+        {
+            GameAudio.Play2D(Sfx.PcBeep, 0.45f, 0f);
             btn.onClick.Invoke();
+        }
+        else GameAudio.Play2D(Sfx.PcError, 0.35f, 0f);
     }
 
     private void SelectCurrent()

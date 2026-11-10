@@ -111,9 +111,15 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
     private void HandleSelectorInput()
     {
         if (MenuStyle.Pressed(KeyCode.UpArrow, KeyCode.W))
+        {
+            GameAudio.Play2D(Sfx.PcKey, 0.5f);
             _entries[_focusedIndex].Selector.CycleUp();
+        }
         else if (MenuStyle.Pressed(KeyCode.DownArrow, KeyCode.S))
+        {
+            GameAudio.Play2D(Sfx.PcKey, 0.5f);
             _entries[_focusedIndex].Selector.CycleDown();
+        }
         else if (MenuStyle.Pressed(KeyCode.RightArrow, KeyCode.D, KeyCode.Return, KeyCode.KeypadEnter))
             ConfirmAndAdvance();
         else if (MenuStyle.Pressed(KeyCode.LeftArrow, KeyCode.A))
@@ -142,6 +148,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
     private void ConfirmAndAdvance()
     {
+        GameAudio.Play2D(Sfx.PcBeep, 0.5f, 0f);
         _entries[_focusedIndex].Selector.Confirm();
         int next = _focusedIndex + 1;
         SetFocusIndex(next);
@@ -150,6 +157,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
     private void GoBack()
     {
+        GameAudio.Play2D(Sfx.PcKey, 0.45f);
         // Na primeira palavra, voltar sai da página (a cena não tem EventSystem pra clicar no Exit).
         if (_focusedIndex == 0)
         {
@@ -205,6 +213,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
 
     private void TryConnect()
     {
+        GameAudio.Play2D(Sfx.PcKey, 0.6f);
         if (AllSelectorsCorrect())
             StartCoroutine(ConnectRoutine());
         else
@@ -239,6 +248,8 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
             _statusText.color = _colorStatusNormal;
         }
 
+        GameAudio.Play2D(Sfx.PcSuccess, 0.6f, 0f);
+        GameAudio.Play2D(Sfx.StingerLow, 0.5f, 0f);
         _onUnlocked?.Invoke();
         _browser?.SelectCemetery();
         _isConnecting = false;
@@ -247,6 +258,7 @@ public class NexoLockUI : MonoBehaviour, IPcPageBehaviour
     private IEnumerator ErrorRoutine()
     {
         _onError?.Invoke();
+        GameAudio.Play2D(Sfx.PcError, 0.6f, 0f);
         SetStatus("ACCESS DENIED. WRONG SEQUENCE.", _colorStatusError);
 
         foreach (var e in _entries)

@@ -48,6 +48,7 @@ public class CemetaryManager : MonoBehaviour
 
         InteractionSystem.Instance?.ClearCurrentTarget();
         if (hidingPrompt != null) hidingPrompt.SetActive(true);
+        GameAudio.Play2D(Sfx.DirtRustle, 0.8f);
     }
 
     public void Leave()
@@ -55,6 +56,7 @@ public class CemetaryManager : MonoBehaviour
         if (!IsHiding) return;
 
         player.position = exitPosition;
+        GameAudio.Play2D(Sfx.DirtRustle, 0.7f);
         Release();
     }
 

@@ -40,7 +40,11 @@ public class EventsFunc : MonoBehaviour
         if (missionText != null)
         {
             Debug.Log($"[EventsFunc] Changing mission text to: {newText}");
-            if (missionText.text != newText) _alpha = 0f; // missão nova entra com fade
+            if (missionText.text != newText)
+            {
+                _alpha = 0f; // missão nova entra com fade
+                if (!string.IsNullOrEmpty(newText)) GameAudio.Play2D(Sfx.Objective, 0.55f, 0f);
+            }
             missionText.text = newText;
         }
     }

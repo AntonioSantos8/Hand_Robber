@@ -132,6 +132,7 @@ namespace PixeLadder.EasyTransition
     System.Action onComplete = null)
         {
             isTransitioning = true;
+            GameAudio.PlayUI(Sfx.TransitionOut, 0.55f);
 
             transitionImageInstance.gameObject.SetActive(true);
 
@@ -187,6 +188,7 @@ namespace PixeLadder.EasyTransition
             }
 
             OnSceneLoaded?.Invoke();
+            GameAudio.PlayUI(Sfx.TransitionIn, 0.5f);
 
             Coroutine c3 = StartCoroutine(effect.AnimateIn(transitionImageInstance));
             Coroutine c4 = StartCoroutine(secondEffect.AnimateIn(secondImage));
