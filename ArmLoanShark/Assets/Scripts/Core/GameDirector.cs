@@ -140,6 +140,7 @@ public class GameDirector : MonoBehaviour
             _chapterIndex = chapters.Count;
             _eventIndex = 0;
             _isProcessing = false;
+            CutsceneTarget.ApplyPlayedCutscenes(chapters, _chapterIndex, _eventIndex);
             return;
         }
 
@@ -150,6 +151,9 @@ public class GameDirector : MonoBehaviour
         _eventIndex = (chapter != null && chapter.RestartFromBeginningOnLoad) || lastEvent < 0
             ? 0 : Mathf.Clamp(eventIndex, 0, lastEvent);
         _isProcessing = false;
+
+        // Cutscenes que já passaram não tocam de novo; o que elas deixaram no mundo (ex.: portão aberto) é reaplicado.
+        CutsceneTarget.ApplyPlayedCutscenes(chapters, _chapterIndex, _eventIndex);
 
         if (chapter == null) return;
 

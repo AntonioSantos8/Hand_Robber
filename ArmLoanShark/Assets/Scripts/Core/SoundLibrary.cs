@@ -20,6 +20,10 @@ public enum Sfx
     WoodCreak, DistantKnock, Crow, Owl, TwigSnap, DistantHowl,
     // Transição de cena (sempre no fim: o DirectorAudioCue salva o índice do enum)
     TransitionOut, TransitionIn,
+    // Voz do jogador (sempre no fim, pelo mesmo motivo)
+    Scream, PainGrunt, Panting,
+    // Cova (escondido tempo demais)
+    Whisper, MuffledScream,
 }
 
 /// <summary>Fundo sonoro em loop de cada área.</summary>
@@ -83,6 +87,8 @@ public static class SoundLibrary
         switch (id)
         {
             case Sfx.PcKey: return 5;
+            case Sfx.PainGrunt: return 4;
+            case Sfx.Whisper: return 6;
             case Sfx.Splat: return 4;
             case Sfx.DirtRustle:
             case Sfx.Pickup:
@@ -139,6 +145,11 @@ public static class SoundLibrary
             case Sfx.DistantHowl: return Howl(rng);
             case Sfx.TransitionOut: return TransitionOut(rng);
             case Sfx.TransitionIn: return TransitionIn(rng);
+            case Sfx.Scream: return Scream(rng);
+            case Sfx.PainGrunt: return PainGrunt(rng, v);
+            case Sfx.Panting: return Panting(rng);
+            case Sfx.Whisper: return Whisper(rng, v);
+            case Sfx.MuffledScream: return MuffledScream(rng);
             default: return Build(id.ToString(), new float[Rate / 10], 0.1f, Rate);
         }
     }
@@ -951,6 +962,183 @@ public static class SoundLibrary
         }
         AddRoom(data, 0.6f);
         return Build("DistantHowl", data, 0.4f, Rate, fadeOut: 0.4f);
+    }
+
+    // ── Voz do jogador ───────────────────────────────────────────────────────
+
+    // Formantes (frequência, largura de banda). "AAH" aberto pro grito; "UHH" mais fechado pros gemidos.
+    private static readonly float[,] VowelAh = { { 880f, 150f }, { 1280f, 180f }, { 2650f, 260f }, { 3550f, 360f } };
+    private static readonly float[,] VowelUh = { { 640f, 140f }, { 1120f, 170f }, { 2450f, 250f }, { 3300f, 350f } };
+
+    /// <summary>
+    /// Voz sintetizada: pulso glótico (Rosenberg) com tom instável, períodos alternados mais fracos
+    /// (voz rasgada), ar soprado e 4 formantes, saturada no fim como garganta no limite.
+    /// pitch(u) recebe 0..1 e devolve a frequência fundamental.
+    /// </summary>
+    private static float[] VoiceData(System.Random rng, float duration, System.Func<float, float> pitch, float roughness,
+                                     float breath, float[,] vowel, float drive)
+    {
+        var data = Buffer(duration);
+        var formants = new Reso[4];
+        for (int k = 0; k < 4; k++) formants[k] = new Reso(vowel[k, 0] * Range(rng, 0.96f, 1.04f), vowel[k, 1], Rate);
+        float[] gains = { 1f, 0.75f, 0.45f, 0.25f };
+
+        float phase = 0f, previous = 0f, jitter = 0f, shimmer = 1f;
+        int period = 0;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / Rate;
+            float u = t / duration;
+            jitter += (Noise(rng) - jitter) * 0.003f;
+            float f0 = pitch(u) * (1f + 0.035f * Mathf.Sin(TwoPi * 5.7f * t) + jitter * 0.12f);
+            phase += f0 / Rate;
+            if (phase >= 1f)
+            {
+                phase -= 1f;
+                period++;
+                shimmer = 1f - Range(rng, 0f, 0.25f) - (period % 2 == 0 ? 0f : roughness * 0.55f);
+            }
+
+            float p = phase;
+            float pulse = p < 0.4f ? 0.5f * (1f - Mathf.Cos(Mathf.PI * p / 0.4f)) : p < 0.56f ? Mathf.Cos(Mathf.PI * (p - 0.4f) / 0.32f) : 0f;
+            float excite = ((pulse - previous) * 25f + pulse * 0.25f) * shimmer;
+            previous = pulse;
+            excite += Noise(rng) * breath * (0.35f + pulse);
+
+            float voice = 0f;
+            for (int k = 0; k < 4; k++) voice += formants[k].Tick(excite) * gains[k];
+            data[i] = voice;
+        }
+
+        // Normaliza e satura (grito "estourando" a garganta), com envelope.
+        float peak = 0.0001f;
+        for (int i = 0; i < data.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / Rate;
+            float u = t / duration;
+            float env = Attack(t, 0.04f) * Mathf.Clamp01((1f - u) / 0.18f);
+            data[i] = (float)System.Math.Tanh(data[i] / peak * drive) * env;
+        }
+        return data;
+    }
+
+    // Grito longo: sobe rápido, segura lá em cima tremendo e a voz quebra no fim.
+    private static AudioClip Scream(System.Random rng)
+    {
+        var data = ScreamData(rng);
+        AddRoom(data, 0.25f);
+        return Build("Scream", data, 0.95f, Rate, fadeOut: 0.2f);
+    }
+
+    // O mesmo grito, mas com a boca cheia de terra: só os graves passam.
+    private static AudioClip MuffledScream(System.Random rng)
+    {
+        var data = ScreamData(rng);
+        var lp = new LowPass();
+        var lp2 = new LowPass();
+        for (int i = 0; i < data.Length; i++) data[i] = lp2.Step(lp.Step(data[i], 520f, Rate), 520f, Rate);
+        Thud(data, (int)(1.7f * Rate), rng, 45f, 6f, 0.6f);
+        return Build("MuffledScream", data, 0.9f, Rate, fadeOut: 0.3f);
+    }
+
+    // Sussurro: fala sem voz (sílabas de ruído passando por formantes de vogais), com consoantes chiadas.
+    // Algumas variações saem ao contrário, que soa ainda mais errado.
+    private static AudioClip Whisper(System.Random rng, int v)
+    {
+        float[,] vowels = { { 800f, 1200f }, { 500f, 1850f }, { 320f, 2250f }, { 520f, 900f }, { 360f, 780f } };
+        int syllables = 5 + rng.Next(6);
+        float duration = 0.25f;
+        var plan = new System.Collections.Generic.List<(float start, float length, int vowel, bool hiss)>();
+        for (int s = 0; s < syllables; s++)
+        {
+            float length = Range(rng, 0.09f, 0.24f);
+            plan.Add((duration, length, rng.Next(5), rng.NextDouble() < 0.45));
+            duration += length + Range(rng, 0.01f, 0.09f);
+        }
+        duration += 0.3f;
+
+        var data = Buffer(duration);
+        foreach (var (start, length, vowel, hiss) in plan)
+        {
+            var f1 = new Reso(vowels[vowel, 0], 110f, Rate);
+            var f2 = new Reso(vowels[vowel, 1], 160f, Rate);
+            var sibilant = new Reso(Range(rng, 4500f, 6500f), 1500f, Rate);
+            int from = (int)(start * Rate);
+            int count = (int)(length * Rate);
+            for (int i = 0; i < count && from + i < data.Length; i++)
+            {
+                float u = (float)i / count;
+                float n = Noise(rng);
+                float consonant = hiss && u < 0.35f ? sibilant.Tick(n) * Mathf.Sin(Mathf.PI * u / 0.35f) * 1.6f : 0f;
+                float env = Mathf.Sin(Mathf.PI * u);
+                data[from + i] += (f1.Tick(n) + f2.Tick(n) * 0.7f) * env * env + consonant;
+            }
+        }
+        if (v % 3 == 2) System.Array.Reverse(data);
+        AddRoom(data, 0.35f);
+        return Build("Whisper", data, 0.5f, Rate, fadeOut: 0.1f);
+    }
+
+    private static float[] ScreamData(System.Random rng)
+    {
+        const float duration = 2.6f;
+        var data = VoiceData(rng, duration,
+            u => u < 0.1f ? Mathf.Lerp(240f, 540f, u / 0.1f)
+               : u < 0.7f ? 540f - 40f * (u - 0.1f)
+               : Mathf.Lerp(515f, 300f, (u - 0.7f) / 0.3f),
+            roughness: 0.55f, breath: 0.4f, VowelAh, drive: 2.6f);
+        // Segunda camada uma oitava abaixo, mais rouca: dá corpo de peito ao grito.
+        var low = VoiceData(rng, duration,
+            u => u < 0.1f ? Mathf.Lerp(120f, 270f, u / 0.1f) : u < 0.7f ? 265f : Mathf.Lerp(262f, 150f, (u - 0.7f) / 0.3f),
+            roughness: 0.8f, breath: 0.5f, VowelAh, drive: 3f);
+        for (int i = 0; i < data.Length; i++) data[i] = data[i] * 0.75f + low[i] * 0.45f;
+        return data;
+    }
+
+    // Gemido de dor entre os dentes: curto, grave, rasgado e com bastante ar.
+    private static AudioClip PainGrunt(System.Random rng, int v)
+    {
+        float duration = 0.45f + v * 0.12f;
+        float baseF = 135f + v * 18f;
+        float peakF = baseF * (1.35f + v * 0.12f);
+        var data = VoiceData(rng, duration,
+            u => u < 0.25f ? Mathf.Lerp(baseF, peakF, u / 0.25f) : Mathf.Lerp(peakF, baseF * 0.85f, (u - 0.25f) / 0.75f),
+            roughness: 0.75f, breath: 0.7f, v % 2 == 0 ? VowelUh : VowelAh, drive: 2.2f);
+        AddRoom(data, 0.2f);
+        return Build("PainGrunt", data, 0.8f, Rate, fadeOut: 0.06f);
+    }
+
+    // Respiração ofegante em loop (4 respirações curtas, entra/sai), começando e terminando em silêncio.
+    private static AudioClip Panting(System.Random rng)
+    {
+        const float cycle = 0.55f;
+        var data = Buffer(cycle * 4f);
+        var inhale = new[] { new Reso(1600f, 900f, Rate), new Reso(2900f, 1200f, Rate) };
+        var exhale = new[] { new Reso(720f, 300f, Rate), new Reso(1250f, 400f, Rate) };
+        float phase = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = (float)i / Rate;
+            float u = (t % cycle) / cycle;
+            float n = Noise(rng);
+            float sample;
+            if (u < 0.4f)
+            {
+                float e = Mathf.Sin(Mathf.PI * u / 0.4f);
+                sample = (inhale[0].Tick(n) + inhale[1].Tick(n) * 0.6f) * e * e * 0.8f;
+            }
+            else
+            {
+                float w = (u - 0.4f) / 0.6f;
+                float e = Mathf.Sin(Mathf.PI * Mathf.Sqrt(w));
+                phase += 150f / Rate;
+                float voiced = Saw(phase) * 0.08f * e;
+                sample = (exhale[0].Tick(n + voiced) + exhale[1].Tick(n + voiced) * 0.7f) * e * e;
+            }
+            data[i] = sample;
+        }
+        return Build("Panting", data, 0.6f, Rate, fadeOut: 0f);
     }
 
     // ── Transição de cena ────────────────────────────────────────────────────

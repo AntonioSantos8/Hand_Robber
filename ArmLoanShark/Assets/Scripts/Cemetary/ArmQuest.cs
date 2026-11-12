@@ -22,21 +22,27 @@ public class ArmQuest : MonoBehaviour
     [SerializeField] private int armsToFind = 2;
 
     [Header("Revelação")]
-    [Tooltip("Segundos de espera depois de achar o último braço do cemitério.")]
-    [SerializeField] private float revealDelay = 10f;
+    [Tooltip("Segundos de espera depois de achar o último braço do cemitério (o jogador fica procurando o terceiro).")]
+    [SerializeField] private float revealDelay = 60f;
     [Tooltip("Opcional: cutscene que mostra que o terceiro braço é o do jogador. Sem ela, pula direto pro corte.")]
     [SerializeField] private PlayableDirector revealCutscene;
 
     [Header("Cortar o braço")]
     [SerializeField] private KeyCode cutKey = KeyCode.E;
     [Tooltip("Quanto tempo segurando a tecla pra cortar.")]
-    [SerializeField] private float cutHoldSeconds = 3f;
+    [SerializeField] private float cutHoldSeconds = 5.5f;
     [Tooltip("Opcional: barra que aparece e enche enquanto o jogador segura a tecla.")]
     [SerializeField] private UnityEngine.UI.Slider cutProgressBar;
     [Tooltip("Avança a narrativa ao cortar o braço, pra o load não voltar pra cutscene do portão do cemitério.")]
     [SerializeField] private bool advanceNarrativeOnArmCut = true;
     [Tooltip("Capítulo do cemitério. Com o braço já cortado, o load pula ele em vez de repetir a cutscene do portão.")]
     [SerializeField] private SceneChapter questChapter;
+
+    [Header("Cortar o braço: efeitos")]
+    [Tooltip("Grito no corte. Vazio = grito gerado por código.")]
+    [SerializeField] private AudioClip screamClip;
+    [Tooltip("Segundos de choque depois do corte (sangue, grito, tremor) antes de ir pros agiotas.")]
+    [SerializeField] private float aftermathSeconds = 4.5f;
 
     [Header("Entrega")]
     [Tooltip("Um PuzzleInteractable por agiota (ou um só, se a entrega for única).")]
@@ -85,7 +91,16 @@ public class ArmQuest : MonoBehaviour
     private float finalDialogueTimer;
     private EventsFunc eventsFunc;
     private AudioSource sawSource;
+    private AudioSource pantSource;
     private int lastObtained = -1;
+    private ArmCutFx cutFx;
+    private int nextGrunt;
+    private float pantLevel;
+    private bool aftermath;
+    private Vector2 barBase;
+
+    // Momentos do corte (progresso) em que ele geme de dor, espirra sangue e a tela dá um tranco.
+    private static readonly float[] GruntAt = { 0.1f, 0.27f, 0.45f, 0.62f, 0.78f, 0.9f };
 
     private int TotalArms => armsToFind + 1;
 
@@ -108,13 +123,22 @@ public class ArmQuest : MonoBehaviour
 
     private void Awake()
     {
-        if (cutProgressBar != null) cutProgressBar.gameObject.SetActive(false);
+        if (cutProgressBar != null)
+        {
+            cutProgressBar.gameObject.SetActive(false);
+            barBase = ((RectTransform)cutProgressBar.transform).anchoredPosition;
+            var background = cutProgressBar.transform.Find("Background");
+            if (background != null && background.TryGetComponent(out UnityEngine.UI.Image image)) image.color = new Color(0.08f, 0f, 0f, 0.8f);
+        }
         sawSource = GameAudio.CreateLoopSource(transform, Sfx.SawLoop, spatial: false, name: "CutArmAudio");
+        pantSource = GameAudio.CreateLoopSource(transform, Sfx.Panting, spatial: false, name: "PantingAudio");
     }
 
     private void OnDisable()
     {
         if (sawSource != null) sawSource.Stop();
+        if (pantSource != null) pantSource.Stop();
+        ScreenShake.SetSustained(this, 0f);
     }
 
     private void Update()
@@ -124,7 +148,11 @@ public class ArmQuest : MonoBehaviour
         int delivered = CountDelivered();
         int obtained = CountHeld() + delivered;
         Resync(obtained, delivered);
-        if (stage != Stage.CutArm) UpdateSawSound(false);
+        if (stage != Stage.CutArm)
+        {
+            UpdateSawSound(false);
+            if (!aftermath) UpdatePanting(0f);
+        }
 
         switch (stage)
         {
@@ -213,6 +241,7 @@ public class ArmQuest : MonoBehaviour
         ReleaseCutsceneState();
         stage = Stage.CutArm;
         cutHold = 0f;
+        nextGrunt = 0;
         SetMission(cutText);
         onRevealFinished?.Invoke();
     }
@@ -234,6 +263,8 @@ public class ArmQuest : MonoBehaviour
         if (!IsExploring())
         {
             UpdateSawSound(false);
+            ScreenShake.SetSustained(this, 0f);
+            if (cutFx != null) cutFx.SetCutting(false, CutProgress);
             return;
         }
 
@@ -242,22 +273,119 @@ public class ArmQuest : MonoBehaviour
         if (cutting)
             SetCutProgress(cutHold + Time.deltaTime);
         else if (cutHold > 0f)
-            SetCutProgress(Mathf.Max(0f, cutHold - Time.deltaTime * 2f));
+            SetCutProgress(Mathf.Max(0f, cutHold - Time.deltaTime * 0.6f));
         UpdateSawSound(cutting);
+
+        float progress = CutProgress;
+        if (cutting && cutFx == null) cutFx = ArmCutFx.Create(bloodSplatters);
+        if (cutFx != null) cutFx.SetCutting(cutting, progress);
+        ScreenShake.SetSustained(this, cutting ? 0.18f + 0.42f * progress : 0f);
+        UpdatePanting(cutHold > 0f ? Mathf.Lerp(0.35f, 0.9f, progress) : 0f);
+        ShakeBar(cutting ? progress : 0f);
+
+        // Gemidos de dor em marcos do corte, cada um com um jorro de sangue e um tranco na tela.
+        while (cutting && nextGrunt < GruntAt.Length && progress >= GruntAt[nextGrunt])
+        {
+            nextGrunt++;
+            GameAudio.Play2D(Sfx.PainGrunt, Mathf.Lerp(0.6f, 0.95f, progress), 0.04f);
+            GameAudio.Play2D(Sfx.Splat, 0.5f);
+            ScreenShake.Add(0.25f + 0.3f * progress);
+            if (cutFx != null) cutFx.Spurt(25 + (int)(45 * progress), 1.1f + 0.3f * progress);
+        }
 
         if (cutHold < target) return;
 
+        CompleteCut();
+    }
+
+    private float CutProgress => Mathf.Clamp01(cutHold / Mathf.Max(cutHoldSeconds, 0.01f));
+
+    // O braço saiu: grito, osso quebrando, explosão de sangue e tranco forte. Depois de alguns segundos de
+    // choque (jogador travado), segue a narrativa e leva pros agiotas.
+    private void CompleteCut()
+    {
         UpdateSawSound(false);
+        ShakeBar(0f);
+        ScreenShake.SetSustained(this, 0f);
+        ScreenShake.Add(1f);
+
         GameAudio.Play2D(Sfx.ArmCut, 1f, 0f);
-        GameAudio.Play2D(Sfx.Tinnitus, 0.6f, 0f);
+        GameAudio.Play2D(Sfx.FleshThud, 0.9f, 0f);
+        if (screamClip != null) GameAudio.Play2D(screamClip, 1f);
+        else GameAudio.Play2D(Sfx.Scream, 1f, 0.03f);
+        GameAudio.Play2D(Sfx.Tinnitus, 0.5f, 0f);
+        if (cutFx == null) cutFx = ArmCutFx.Create(bloodSplatters);
+        cutFx.PlayCut();
+        cutFx = null; // ele se destrói sozinho
+
         SetCutProgress(0f);
         stage = Stage.Deliver;
         shownDelivered = -1;
-        Inventory.Instance.AddItem(armItem);
+        Inventory.Instance.AddItem(armItem); // já conta pro save: o load não pede pra cortar de novo
+        StartCoroutine(AftermathRoutine());
+    }
+
+    private System.Collections.IEnumerator AftermathRoutine()
+    {
+        aftermath = true;
+        GameDirector.Instance?.SetState(GameState.Cutscene);
+
+        // Mais uns trancos e gemidos enquanto ele se recupera do choque.
+        yield return Wait(0.9f, 1f);
+        ScreenShake.Add(0.45f);
+        yield return Wait(1.1f, 1f);
+        ScreenShake.Add(0.3f);
+        GameAudio.Play2D(Sfx.PainGrunt, 0.7f, 0.04f);
+        yield return Wait(Mathf.Max(0f, aftermathSeconds - 2f), 1f);
+
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Cutscene)
+            GameDirector.Instance.SetState(GameState.Exploring);
+
         var director = GameDirector.Instance;
         if (advanceNarrativeOnArmCut && director != null && (questChapter == null || director.CurrentChapter == questChapter))
             director.AdvanceEvent();
         onArmCut?.Invoke();
+
+        // A respiração ofegante vai acalmando durante a ida pros agiotas.
+        for (float t = 0f; t < 6f; t += Time.deltaTime)
+        {
+            UpdatePanting(Mathf.Lerp(0.9f, 0f, t / 6f));
+            yield return null;
+        }
+        aftermath = false;
+        UpdatePanting(0f);
+    }
+
+    // Espera mantendo a respiração ofegante num nível.
+    private System.Collections.IEnumerator Wait(float seconds, float panting)
+    {
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            UpdatePanting(panting);
+            yield return null;
+        }
+    }
+
+    private void UpdatePanting(float level)
+    {
+        if (pantSource == null) return;
+        pantLevel = Mathf.MoveTowards(pantLevel, level, Time.deltaTime * 1.5f);
+        if (pantLevel <= 0.01f)
+        {
+            if (pantSource.isPlaying) pantSource.Stop();
+            return;
+        }
+        pantSource.volume = pantLevel;
+        pantSource.pitch = Mathf.Lerp(0.95f, 1.2f, pantLevel);
+        if (!pantSource.isPlaying) pantSource.Play();
+    }
+
+    // A barra do corte treme junto, mais forte perto do fim.
+    private void ShakeBar(float progress)
+    {
+        if (cutProgressBar == null) return;
+        var rect = (RectTransform)cutProgressBar.transform;
+        rect.anchoredPosition = barBase + Random.insideUnitCircle * (progress * 9f);
     }
 
     private void UpdateDeliver(int delivered)

@@ -8633,6 +8633,8 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
+  keepEndPoseOnLoad:
+  - {fileID: 1795127116}
 --- !u!320 &252242804
 PlayableDirector:
   m_ObjectHideFlags: 0
@@ -11939,13 +11941,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmQuest
   armItem: {fileID: 11400000, guid: ba2c467b3bdf816409ce5fbf5b4576e0, type: 2}
   armsToFind: 2
-  revealDelay: 10
+  revealDelay: 60
   revealCutscene: {fileID: 594183273}
   cutKey: 101
-  cutHoldSeconds: 3
+  cutHoldSeconds: 5.5
   cutProgressBar: {fileID: 1647008098}
   advanceNarrativeOnArmCut: 1
   questChapter: {fileID: 11400000, guid: d26ef70c20e520d4da6e7bf7d1cc3215, type: 2}
+  screamClip: {fileID: 0}
+  aftermathSeconds: 4.5
   deliveries:
   - {fileID: 1929574624}
   - {fileID: 20766818}
@@ -30085,6 +30089,7 @@ GameObject:
   - component: {fileID: 649349085}
   - component: {fileID: 649349087}
   - component: {fileID: 649349086}
+  - component: {fileID: 649349088}
   m_Layer: 5
   m_Name: RevealOverlay
   m_TagString: Untagged
@@ -30150,6 +30155,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 649349084}
   m_CullTransparentMesh: 1
+--- !u!114 &649349088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 649349084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cec1c843e6b31aa41be0b6fbf743a2a8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArmRevealOverlay
+  line1: They asked for three arms.
+  line2: The graves only had two.
+  line3: The third one is yours.
+  typeSpeed: 20
 --- !u!1 &650680810
 GameObject:
   m_ObjectHideFlags: 0
@@ -50489,6 +50510,7 @@ MonoBehaviour:
   onStarted:
     m_PersistentCalls:
       m_Calls: []
+  keepEndPoseOnLoad: []
 --- !u!54 &1191260078
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -59603,6 +59625,7 @@ MonoBehaviour:
   onStarted:
     m_PersistentCalls:
       m_Calls: []
+  keepEndPoseOnLoad: []
 --- !u!1001 &1434110659
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -83389,6 +83412,7 @@ MonoBehaviour:
   onStarted:
     m_PersistentCalls:
       m_Calls: []
+  keepEndPoseOnLoad: []
 --- !u!114 &2000479453
 MonoBehaviour:
   m_ObjectHideFlags: 0

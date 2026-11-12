@@ -55,14 +55,22 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
   Também salva quais GameObjects mudaram `activeSelf` desde o início da cena (ignora `ExcludeFromSave` e câmeras Cinemachine).
 - Objetos com estado salvo expõem `IsX` + `RestoreX(bool)` (Door, Collectable, Puzzle, DialogueTrigger, PcBrowserUI, PcController).
 - Com save presente, o `GameDirector` não inicia sozinho; o load chama `LoadSavedState` (respeita `RestartFromBeginningOnLoad`).
+- Cutscenes já passadas não tocam no load. O que elas mudam no mundo **não** é salvo: marque os Animators em
+  `CutsceneTarget.keepEndPoseOnLoad` pra eles voltarem na pose do fim da Timeline (o portão do cemitério usa isso).
 
 ### Cemitério (`Scripts/Cemetary`)
 - `CemetaryHunt`: monstro com NavMesh (patrulha → perseguição → jumpscare por Timeline → reset). `CemetaryManager` + `HidingSpot`: esconder em covas.
+- Escondido tempo demais (`CemetaryManager`): aos `strangeAfter` (15 s) começam sussurros, terra caindo e mãos (`GraveDreadFx`);
+  aos `deathAfter` (30 s) morre enterrado vivo e renasce no portão (`CemetaryHunt.ResetAfterPlayerDeath`). Fora da cova o tempo baixa 2× mais rápido.
+  `ScreenShake.SetSustained(dono, valor)` aceita vários donos (cova e corte do braço).
 - 9 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..8)`): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
   cruz `Lapide` e `HidingPoint`/`ExitPoint`. Mexeu no terreno? **Rebake do NavMeshSurface** (`Terrain`, `NavMesh-Terrain.asset`), senão o monstro anda por cima dos buracos.
 - Braços: deitados, ~1,25 m, com `ArmLight` (luz fraca) de filho; o `ArmSpawner` sorteia entre 12 `SpawnPoints` e mantém a altura do braço em relação ao chão.
 - `ArmQuest`: máquina de estados (Searching → WaitingReveal → Reveal → CutArm (segurar E) → Deliver → Done), derivada do inventário e das entregas,
   por isso sobrevive ao save. No fim: diálogo final → `PlayerShotDeath` → `BloodGameOver`. `ArmSpawner` sorteia a posição dos braços.
+  - Revelação: 60 s depois do 2º braço (`revealDelay`). Visual no `ArmRevealOverlay` (no `RevealOverlay`, ligado pela Timeline `ArmReveal`, que precisa durar `ArmRevealOverlay.Duration` = 12 s).
+  - Corte (5,5 s segurando E): `ArmCutFx` (sangue na tela, UI por código), `ScreenShake`, gemidos/respiração/grito (`Sfx.PainGrunt/Panting/Scream`;
+    `screamClip` aceita um grito gravado). Depois do corte há `aftermathSeconds` de choque em `Cutscene` antes de avançar a narrativa e ir pros agiotas.
 - Editor: `Tools > Hand Robber > Setup Arm Quest / Setup Arm Spawns`.
 
 ### PC (`Scripts/PC`)

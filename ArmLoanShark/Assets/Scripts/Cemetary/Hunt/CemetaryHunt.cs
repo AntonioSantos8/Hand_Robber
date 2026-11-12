@@ -273,6 +273,16 @@ public class CemetaryHunt : MonoBehaviour
         jumpscare.Play();
     }
 
+    /// <summary>O jogador morreu de outro jeito (ex.: enterrado na cova): mesmo reset do jumpscare.</summary>
+    public void ResetAfterPlayerDeath()
+    {
+        jumpscarePlaying = false;
+        UnnactiveCamera();
+        wasHiding = false;
+        sawPlayerHide = false;
+        ResetHunt();
+    }
+
     // Depois do susto: jogador volta pro spawn do cemitério e o monstro pro lugar onde começou.
     private void ResetHunt()
     {
