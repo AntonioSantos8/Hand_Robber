@@ -16,7 +16,7 @@ MonoBehaviour:
   TypingSpeedOverride: 30
   Lines:
   - SpeakerName: David
-    Text: "S\xE3o Jos\xE9 Municipal Cemetery... the old graves on the north side."
+    Text: "Sao Jose Municipal Cemetery... the old graves on the north side."
     VoiceClip: {fileID: 0}
     AutoAdvanceDelay: 0
     OnLineStart:

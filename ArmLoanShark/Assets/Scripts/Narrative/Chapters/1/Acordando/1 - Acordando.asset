@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8ca968ba83966d49b194bf6d109afd4, type: 3}
   m_Name: 1 - Acordando
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
-  ChapterName: 1 - Acordando
+  ChapterName: 1 - Waking Up
   SceneName: 
   MissionText: 
   Description: 

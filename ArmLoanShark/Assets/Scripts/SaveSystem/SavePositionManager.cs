@@ -133,7 +133,7 @@ public class SavePositionManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.U)) SaveGame();
         if (Input.GetKeyDown(KeyCode.I)) LoadGame();
-        if (Input.GetKeyDown(KeyCode.O)) { DeleteSave(); ShowFeedback("Save deletado.", 2f); }
+        if (Input.GetKeyDown(KeyCode.O)) { DeleteSave(); ShowFeedback("Save deleted", 2f); }
     }
 
 
@@ -202,7 +202,7 @@ public class SavePositionManager : MonoBehaviour
         CaptureThumbnail();
 
         if (hidePause && pause != null) pause.SetHiddenForCapture(false);
-        yield return FeedbackRoutine("Salvando...", "Jogo salvo!");
+        yield return FeedbackRoutine("Saving...", "Game saved");
     }
 
     private void CaptureThumbnail()

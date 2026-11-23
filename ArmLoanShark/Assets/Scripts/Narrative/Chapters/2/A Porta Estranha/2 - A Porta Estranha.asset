@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8ca968ba83966d49b194bf6d109afd4, type: 3}
   m_Name: 2 - A Porta Estranha
   m_EditorClassIdentifier: Assembly-CSharp::SceneChapter
-  ChapterName: 2 - A Porta Estranha
+  ChapterName: 2 - The Strange Door
   SceneName: 
   MissionText: 
   Description: 

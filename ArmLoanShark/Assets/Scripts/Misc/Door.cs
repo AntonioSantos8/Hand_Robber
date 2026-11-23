@@ -46,7 +46,7 @@ public class Door : MonoBehaviour, IInteractable
 
     public string SetInteractionText()
     {
-        return isOpen ? "Fechar Porta" : "Abrir Porta";
+        return isOpen ? "Close Door" : "Open Door";
     }
 
     void Start()

@@ -216,7 +216,18 @@ public class SaveSlotMenu : MenuPanel
 
         var match = Regex.Match(name, @"^\s*(\d+)\s*-\s*(.+)$");
         chapter = match.Success ? $"CHAPTER {match.Groups[1].Value}" : "";
-        title = match.Success ? match.Groups[2].Value : name;
+        title = EnglishTitle(match.Success ? match.Groups[2].Value : name);
+    }
+
+    // Saves antigos guardaram o nome do capítulo em português (antes da tradução dos assets).
+    private static string EnglishTitle(string title)
+    {
+        switch (title.Trim())
+        {
+            case "Acordando": return "Waking Up";
+            case "A Porta Estranha": return "The Strange Door";
+            default: return title;
+        }
     }
 
     // Saves antigos não guardam o nome do lugar; o id do último ponto de chegada resolve.

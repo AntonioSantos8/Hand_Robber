@@ -28,8 +28,8 @@ public class PuzzleInteractable : MonoBehaviour, IInteractable
     {
         get
         {
-            if (_solved) return "Já usado";
-            return Inventory.Instance.HasItem(requiredItemId) ? label : "[Precisa de item]";
+            if (_solved) return "Already used";
+            return Inventory.Instance.HasItem(requiredItemId) ? label : "[Item needed]";
         }
     }
     public bool CanInteract => !_solved;
