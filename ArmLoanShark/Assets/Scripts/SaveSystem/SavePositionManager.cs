@@ -27,6 +27,8 @@ public class GameSaveData
     public List<SavedBoolState> changedObjects;
     public List<SavedBoolState> cemeteryFound;
     public List<SavedBoolState> pcPoweredOn;
+    // v6: colisores ligados/desligados por UnityEvents (trigger da porta, carta já pega...).
+    public List<SavedBoolState> changedColliders;
 
     // Só pra tela de slots do menu (opcionais: saves antigos ficam com os valores padrão).
     public string chapterName;
@@ -63,12 +65,14 @@ public class SavePositionManager : MonoBehaviour
     private Coroutine _feedbackCoroutine;
     private Tween _feedbackTween;
     private Dictionary<string, bool> _objectBaseline;
+    private Dictionary<string, bool> _colliderBaseline;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
 
     void Awake()
     {
         _objectBaseline = WorldSaveState.CaptureObjectBaseline();
+        _colliderBaseline = WorldSaveState.CaptureColliderBaseline();
         if (!SkipPositionLoad && HasSave())
         {
             var director = GetComponent<GameDirector>();
@@ -85,6 +89,7 @@ public class SavePositionManager : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         _objectBaseline = WorldSaveState.CaptureObjectBaseline();
+        _colliderBaseline = WorldSaveState.CaptureColliderBaseline();
         if (playerTransform == null)
         {
             var player = FindAnyObjectByType<PlayerController>();
@@ -151,7 +156,7 @@ public class SavePositionManager : MonoBehaviour
 
             var data = new GameSaveData
             {
-                version = 5,
+                version = 6,
                 chapterIndex = GameDirector.Instance.ChapterIndex,
                 eventIndex = GameDirector.Instance.EventIndex,
                 posX = position.x,
@@ -166,6 +171,7 @@ public class SavePositionManager : MonoBehaviour
                 doors = WorldSaveState.Capture<Door>(d => d.IsOpen),
                 usedDialogues = WorldSaveState.Capture<DialogueTriggerInteractable>(d => d.IsUsed),
                 changedObjects = WorldSaveState.CaptureChangedObjects(_objectBaseline),
+                changedColliders = WorldSaveState.CaptureChangedColliders(_colliderBaseline),
                 cemeteryFound = WorldSaveState.Capture<PcBrowserUI>(b => b.IsCemeteryFound),
                 pcPoweredOn = WorldSaveState.Capture<PcController>(p => p.IsPoweredOn),
                 chapterName = CurrentChapterName(),
@@ -299,6 +305,8 @@ public class SavePositionManager : MonoBehaviour
                 throw new InvalidDataException("Objetos da cena ausentes no save.");
             if (data.version >= 4 && data.cemeteryFound == null)
                 throw new InvalidDataException("Estado do PC ausente no save.");
+            if (data.version >= 6 && data.changedColliders == null)
+                throw new InvalidDataException("Colisores ausentes no save.");
             if (data.version >= 5 && data.pcPoweredOn == null)
                 throw new InvalidDataException("Estado de energia do PC ausente no save.");
 
@@ -319,6 +327,7 @@ public class SavePositionManager : MonoBehaviour
             {
                 Inventory.Instance?.RestoreItemIds(data.itemIds);
                 if (data.version >= 3) WorldSaveState.RestoreObjects(data.changedObjects, _objectBaseline);
+                if (data.version >= 6) WorldSaveState.RestoreColliders(data.changedColliders, _colliderBaseline);
                 WorldSaveState.Restore<CollectableInteractable>(data.collectedObjects, (c, value) => c.RestoreCollected(value));
                 WorldSaveState.Restore<PuzzleInteractable>(data.solvedPuzzles, (p, value) => p.RestoreSolved(value));
                 WorldSaveState.Restore<Door>(data.doors, (d, value) => d.RestoreOpen(value));

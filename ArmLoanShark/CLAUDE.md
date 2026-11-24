@@ -50,9 +50,12 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
 ### Save (`Scripts/SaveSystem`)
 - `SavePositionManager` (no mesmo objeto do `GameDirector`, ordem 1000): JSON em `persistentDataPath`, 4 slots (`SaveSlots`, slot 1 = `savegame.json`), miniatura .jpg,
   escrita atômica (.tmp → replace com .bak), autosave a cada 60 s (não em diálogo/cutscene/pausa), salva ao sair. Atalhos de dev: U salvar, I carregar, O apagar.
-- `GameSaveData.version = 5`. **Ao adicionar estado novo: incremente a versão, aceite saves antigos (campo nulo) e valide só a partir da versão nova.**
+- `GameSaveData.version = 6`. **Ao adicionar estado novo: incremente a versão, aceite saves antigos (campo nulo) e valide só a partir da versão nova.**
 - `WorldSaveState` identifica componentes pelo caminho na hierarquia (+ índice de irmão). **Renomear/reordenar objetos quebra saves existentes.**
-  Também salva quais GameObjects mudaram `activeSelf` desde o início da cena (ignora `ExcludeFromSave` e câmeras Cinemachine).
+  Também salva quais GameObjects mudaram `activeSelf` desde o início da cena (ignora `ExcludeFromSave` e câmeras Cinemachine)
+  e, desde a v6, quais **Colliders** mudaram `enabled` (fora `CharacterController`): é assim que UnityEvents ligam o que dá pra interagir.
+  Saves v5 não têm isso: estado que depende de colisor/componente precisa ser religado no load (ex.: `PcBrowserUI._cemeteryFoundState`).
+- Objeto transitório preso no jogador/câmera (ex.: a carta `CinemachineCamera/Bilhete`) leva `ExcludeFromSave`, senão o load o mostra em qualquer cena.
 - Objetos com estado salvo expõem `IsX` + `RestoreX(bool)` (Door, Collectable, Puzzle, DialogueTrigger, PcBrowserUI, PcController).
 - Com save presente, o `GameDirector` não inicia sozinho; o load chama `LoadSavedState` (respeita `RestartFromBeginningOnLoad`).
 - Cutscenes já passadas não tocam no load. O que elas mudam no mundo **não** é salvo: marque os Animators em
@@ -65,17 +68,21 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
   `ScreenShake.SetSustained(dono, valor)` aceita vários donos (cova e corte do braço).
 - 9 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..8)`): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
   cruz `Lapide` e `HidingPoint`/`ExitPoint`. Mexeu no terreno? **Rebake do NavMeshSurface** (`Terrain`, `NavMesh-Terrain.asset`), senão o monstro anda por cima dos buracos.
+- Muros e portões (`MuroCemiterio`, `MuroCUrto`, `Gate`): cada peça tem **MeshCollider** e **NavMeshObstacle** (caixa, carve).
+  Peça nova de muro precisa dos dois também. Além deles há 6 colisores invisíveis grandes em `Cemiterio/Collider`.
 - Braços: deitados, ~1,25 m, com `ArmLight` (luz fraca) de filho; o `ArmSpawner` sorteia entre 12 `SpawnPoints` e mantém a altura do braço em relação ao chão.
 - `ArmQuest`: máquina de estados (Searching → WaitingReveal → Reveal → CutArm (segurar E) → Deliver → Done), derivada do inventário e das entregas,
   por isso sobrevive ao save. No fim: diálogo final → `PlayerShotDeath` → `BloodGameOver`. `ArmSpawner` sorteia a posição dos braços.
   - Revelação: 60 s depois do 2º braço (`revealDelay`). Visual no `ArmRevealOverlay` (no `RevealOverlay`, ligado pela Timeline `ArmReveal`, que precisa durar `ArmRevealOverlay.Duration` = 12 s).
   - Corte (5,5 s segurando E): `ArmCutFx` (sangue na tela, UI por código), `ScreenShake`, gemidos/respiração/grito (`Sfx.PainGrunt/Panting/Scream`;
     `screamClip` aceita um grito gravado). Depois do corte há `aftermathSeconds` de choque em `Cutscene` antes de avançar a narrativa e ir pros agiotas.
+  - Ferido (`WoundedFx`, ligado pelo `ArmQuest` nos estágios Deliver/Done até o game over): vinheta pulsando com batimento, sangue na tela,
+    vista escurecendo, tremor contínuo + espasmos, gemidos (só em `Exploring`), respiração ofegante baixa e gotas de sangue no chão.
 - Editor: `Tools > Hand Robber > Setup Arm Quest / Setup Arm Spawns`.
 
 ### PC (`Scripts/PC`)
 `PcController` (ligar/desligar, sessão com câmera Cinemachine) → `PcBrowserUI` (páginas por `PageId`, `IPcPageBehaviour`) → `NexoLockUI` (puzzle de palavras com `WordSelector`).
-Achar o cemitério no PC (`IsCemeteryFound`) é salvo. Há **dois PCs** na `Main`, cada um com seu Canvas (world space, 1920x1080).
+Achar o cemitério no PC (`IsCemeteryFound`) é salvo; `_onCemeteryFound` roda só na hora (avança a narrativa) e `_cemeteryFoundState` também no load (liga o trigger da porta do quarto). Há **dois PCs** na `Main`, cada um com seu Canvas (world space, 1920x1080).
 O visual fica no `PcScreenTheme` (adicionado sozinho pelo `PcBrowserUI.Awake`): reposiciona e reestiliza a UI da cena por código
 (a cena tem escalas tortas), monta moldura + efeito CRT e define os textos (mail, banco, deep web) em campos serializados.
 Objetos novos entram sempre como **últimos filhos**, para não mudar os IDs do save.

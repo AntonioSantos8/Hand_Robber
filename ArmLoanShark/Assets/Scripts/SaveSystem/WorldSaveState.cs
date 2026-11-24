@@ -126,4 +126,59 @@ public static class WorldSaveState
             if (transform.gameObject.activeSelf != active) transform.gameObject.SetActive(active);
         }
     }
+
+    // ── Colisores ligados/desligados ─────────────────────────────────────────
+    // UnityEvents da cena ligam/desligam colisores pra controlar o que dá pra interagir (ex.: o trigger da
+    // porta do quarto, o da carta). Sem isso o load voltava esses colisores pro estado da cena.
+    // O CharacterController fica de fora: o esconderijo do cemitério desliga ele, e o save nunca deve
+    // carregar o jogador sem colisão.
+
+    private static IEnumerable<Collider> SavableColliders()
+    {
+        var excluded = ExcludedRoots();
+        foreach (var collider in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (collider is CharacterController) continue;
+            if (!collider.gameObject.scene.IsValid() || !collider.gameObject.scene.isLoaded) continue;
+            if (IsExcluded(collider.transform, excluded)) continue;
+            yield return collider;
+        }
+    }
+
+    public static Dictionary<string, bool> CaptureColliderBaseline()
+    {
+        var baseline = new Dictionary<string, bool>();
+        foreach (var collider in SavableColliders())
+            baseline[Id(collider)] = collider.enabled;
+        return baseline;
+    }
+
+    public static List<SavedBoolState> CaptureChangedColliders(Dictionary<string, bool> baseline)
+    {
+        var changed = new List<SavedBoolState>();
+        if (baseline == null) return changed;
+        foreach (var collider in SavableColliders())
+        {
+            string id = Id(collider);
+            if (baseline.TryGetValue(id, out bool initial) && initial != collider.enabled)
+                changed.Add(new SavedBoolState(id, collider.enabled));
+        }
+        return changed;
+    }
+
+    public static void RestoreColliders(List<SavedBoolState> states, Dictionary<string, bool> baseline)
+    {
+        if (states == null || baseline == null) return;
+        var lookup = new Dictionary<string, bool>();
+        foreach (var state in states)
+            if (state != null && !string.IsNullOrEmpty(state.id)) lookup[state.id] = state.value;
+
+        foreach (var collider in SavableColliders())
+        {
+            string id = Id(collider);
+            if (!baseline.TryGetValue(id, out bool enabled)) continue;
+            if (lookup.TryGetValue(id, out bool changed)) enabled = changed;
+            if (collider.enabled != enabled) collider.enabled = enabled;
+        }
+    }
 }

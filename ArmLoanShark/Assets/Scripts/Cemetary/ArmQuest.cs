@@ -98,6 +98,10 @@ public class ArmQuest : MonoBehaviour
     private float pantLevel;
     private bool aftermath;
     private Vector2 barBase;
+    private WoundedFx woundedFx;
+
+    // Respiração ofegante que fica depois do corte, enquanto ele sangra até a entrega.
+    private const float WoundedPanting = 0.35f;
 
     // Momentos do corte (progresso) em que ele geme de dor, espirra sangue e a tela dá um tranco.
     private static readonly float[] GruntAt = { 0.1f, 0.27f, 0.45f, 0.62f, 0.78f, 0.9f };
@@ -139,6 +143,12 @@ public class ArmQuest : MonoBehaviour
         if (sawSource != null) sawSource.Stop();
         if (pantSource != null) pantSource.Stop();
         ScreenShake.SetSustained(this, 0f);
+        if (woundedFx != null) woundedFx.SetActive(false, false);
+    }
+
+    private void OnDestroy()
+    {
+        if (woundedFx != null) Destroy(woundedFx.gameObject);
     }
 
     private void Update()
@@ -151,7 +161,7 @@ public class ArmQuest : MonoBehaviour
         if (stage != Stage.CutArm)
         {
             UpdateSawSound(false);
-            if (!aftermath) UpdatePanting(0f);
+            if (!aftermath) UpdatePanting(IsWounded ? WoundedPanting : 0f);
         }
 
         switch (stage)
@@ -163,6 +173,22 @@ public class ArmQuest : MonoBehaviour
             case Stage.Deliver: UpdateDeliver(delivered); break;
             case Stage.Done: UpdateDone(); break;
         }
+
+        UpdateWounded();
+    }
+
+    // Braço cortado e ainda vivo: sangrando, tremendo e gemendo (vale também no load de um save já cortado).
+    private bool IsWounded => (stage == Stage.Deliver || stage == Stage.Done)
+                              && (GameDirector.Instance == null || GameDirector.Instance.CurrentState != GameState.GameOver);
+
+    private void UpdateWounded()
+    {
+        // Durante o choque do corte o ArmCutFx já cobre a tela; o ferimento entra quando ele acaba.
+        bool active = IsWounded && !aftermath;
+        if (active && woundedFx == null) woundedFx = WoundedFx.Create(bloodSplatters);
+        if (woundedFx == null) return;
+        // Gemidos só com o jogador no controle, pra não falar por cima do diálogo final.
+        woundedFx.SetActive(active, IsExploring());
     }
 
     // Um load (ou reset) muda o inventário por fora. Aqui o estágio volta a bater com ele,
@@ -346,14 +372,8 @@ public class ArmQuest : MonoBehaviour
             director.AdvanceEvent();
         onArmCut?.Invoke();
 
-        // A respiração ofegante vai acalmando durante a ida pros agiotas.
-        for (float t = 0f; t < 6f; t += Time.deltaTime)
-        {
-            UpdatePanting(Mathf.Lerp(0.9f, 0f, t / 6f));
-            yield return null;
-        }
+        // Daqui em diante o Update cuida da respiração (acalma pro nível de ferido, mas não some) e do WoundedFx.
         aftermath = false;
-        UpdatePanting(0f);
     }
 
     // Espera mantendo a respiração ofegante num nível.

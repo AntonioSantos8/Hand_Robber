@@ -27,11 +27,20 @@ public class PcBrowserUI : MonoBehaviour
     [SerializeField] private PcButtonNavigator _navigator;
 
     [Header("Cemetery Found")]
+    [Tooltip("Só na hora em que o jogador acha o cemitério (ex.: avançar a narrativa). NÃO roda no load.")]
     [SerializeField] private UnityEvent _onCemeteryFound;
+    [Tooltip("Estado do mundo com o cemitério já achado (ex.: ligar o colisor da porta). Roda ao achar E ao carregar um save " +
+             "em que ele já foi achado, porque o save não guarda componentes ligados/desligados.")]
+    [SerializeField] private UnityEvent _cemeteryFoundState;
     private BrowserPage _current;
     private bool _cemeteryFound;
     public bool IsCemeteryFound => _cemeteryFound;
-    public void RestoreCemeteryFound(bool found) => _cemeteryFound = found;
+
+    public void RestoreCemeteryFound(bool found)
+    {
+        _cemeteryFound = found;
+        if (found) _cemeteryFoundState?.Invoke();
+    }
     private bool _transitioning;
 
     public IReadOnlyList<BrowserPage> Pages => _pages;
@@ -112,6 +121,7 @@ public class PcBrowserUI : MonoBehaviour
         if (!_cemeteryFound)
         {
             _cemeteryFound = true;
+            _cemeteryFoundState?.Invoke();
             _onCemeteryFound?.Invoke();
         }
     }
