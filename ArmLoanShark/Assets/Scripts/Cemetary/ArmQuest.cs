@@ -99,6 +99,7 @@ public class ArmQuest : MonoBehaviour
     private bool aftermath;
     private Vector2 barBase;
     private WoundedFx woundedFx;
+    private PlayerMotor playerMotor;
 
     // Respiração ofegante que fica depois do corte, enquanto ele sangra até a entrega.
     private const float WoundedPanting = 0.35f;
@@ -144,6 +145,7 @@ public class ArmQuest : MonoBehaviour
         if (pantSource != null) pantSource.Stop();
         ScreenShake.SetSustained(this, 0f);
         if (woundedFx != null) woundedFx.SetActive(false, false);
+        if (playerMotor != null) playerMotor.SetWounded(false);
     }
 
     private void OnDestroy()
@@ -183,6 +185,14 @@ public class ArmQuest : MonoBehaviour
 
     private void UpdateWounded()
     {
+        // Perdendo sangue: anda devagar, mancando, sem correr (o PlayerMotor entra nisso aos poucos).
+        if (playerMotor == null && GameManager.Instance != null)
+        {
+            var controller = GameManager.Instance.GetPlayerController();
+            if (controller != null) playerMotor = controller.GetComponent<PlayerMotor>();
+        }
+        if (playerMotor != null) playerMotor.SetWounded(IsWounded);
+
         // Durante o choque do corte o ArmCutFx já cobre a tela; o ferimento entra quando ele acaba.
         bool active = IsWounded && !aftermath;
         if (active && woundedFx == null) woundedFx = WoundedFx.Create(bloodSplatters);

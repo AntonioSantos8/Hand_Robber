@@ -22,6 +22,14 @@ public class PlayerMotor : MonoBehaviour
     [SerializeField] private AudioClip footstepClip;
     [SerializeField] private AudioSource footstepSource;
 
+    [Header("Ferido (perda de sangue)")]
+    [Tooltip("Velocidade ferido = andar normal × isto (sem correr).")]
+    [SerializeField, Range(0.1f, 1f)] private float woundedSpeedMultiplier = 0.42f;
+    [Tooltip("Passadas por segundo mancando.")]
+    [SerializeField] private float woundedLimpRate = 1.1f;
+    [Tooltip("Inclinação lateral da câmera a cada passada mancando (graus).")]
+    [SerializeField] private float woundedLimpTilt = 3.5f;
+
     // ── IPlayer state (public get, private set) ──────────────────────────────
     public bool CanMove { get; set; } = true;
     public bool IsGrounded { get; private set; }
@@ -48,6 +56,16 @@ public class PlayerMotor : MonoBehaviour
 
     // Backward state tracking
     private bool _wasWalkingBackward = false;
+
+    // Ferido: entra/sai aos poucos (0..1) e manca no ritmo da fase.
+    private bool _wounded;
+    private float _woundBlend;
+    private float _limpPhase;
+
+    /// <summary>
+    /// Jogador sangrando: anda devagar, mancando, sem correr nem pular. Entra e sai aos poucos.
+    /// </summary>
+    public void SetWounded(bool wounded) => _wounded = wounded;
     public void LockMove() { CanMove = false; ResetMovementState(); if (noise != null) noise.enabled = false; }
     public void UnlockMove() { CanMove = true; if (noise != null) noise.enabled = true; }
 
@@ -91,6 +109,7 @@ public class PlayerMotor : MonoBehaviour
 
     void Update()
     {
+        _woundBlend = Mathf.MoveTowards(_woundBlend, _wounded ? 1f : 0f, Time.deltaTime * 0.6f);
         if (!CanMove) ResetMovementState();
         HandleHeadBob();
         HandleSideTilt();
@@ -104,6 +123,11 @@ public class PlayerMotor : MonoBehaviour
         if (!CanMove || !_controller.enabled) return;
 
         input = Vector2.ClampMagnitude(input, 1f);
+        if (_wounded)
+        {
+            run = false;
+            jump = false;
+        }
 
         CheckGround();
         ApplyGravity(jump);
@@ -140,7 +164,7 @@ public class PlayerMotor : MonoBehaviour
         HandleBackward(input);
         IsRunning = IsMoving && run && !IsWalkingBackward;
 
-        float speed = GetCurrentSpeed(input, run);
+        float speed = GetCurrentSpeed(input, run) * WoundedSpeedFactor();
         _controller.Move(direction * speed * Time.deltaTime);
     }
 
@@ -155,6 +179,15 @@ public class PlayerMotor : MonoBehaviour
             baseSpeed *= settings.backwardSpeedMultiplier;
 
         return baseSpeed;
+    }
+
+    // Ferido: bem mais lento e "arrastando" — a velocidade cai no meio de cada passada (o pé que não aguenta).
+    private float WoundedSpeedFactor()
+    {
+        if (_woundBlend <= 0f) return 1f;
+        if (IsMoving) _limpPhase += Time.deltaTime * woundedLimpRate * Mathf.PI;
+        float limp = Mathf.Lerp(0.55f, 1.2f, Mathf.Abs(Mathf.Sin(_limpPhase)));
+        return Mathf.Lerp(1f, woundedSpeedMultiplier * limp, _woundBlend);
     }
 
     /// <summary>
@@ -226,6 +259,8 @@ public class PlayerMotor : MonoBehaviour
     {
         if (cameraTiltTransform == null) return;
         float targetTilt = -_inputX * settings.maxSideTilt;
+        if (IsMoving && _woundBlend > 0f)
+            targetTilt += Mathf.Sin(_limpPhase) * woundedLimpTilt * _woundBlend;
         _currentSideTilt = Mathf.Lerp(_currentSideTilt, targetTilt, Time.deltaTime * settings.tiltSpeed);
 
         Vector3 euler = cameraTiltTransform.localRotation.eulerAngles;
@@ -243,6 +278,7 @@ public class PlayerMotor : MonoBehaviour
         }
 
         float stepRate = IsRunning ? settings.runStepRate : settings.walkStepRate;
+        stepRate = Mathf.Lerp(stepRate, woundedLimpRate, _woundBlend);
         _stepTimer -= Time.deltaTime;
 
         if (_stepTimer <= 0f)
@@ -253,7 +289,14 @@ public class PlayerMotor : MonoBehaviour
             Vector3 feet = groundCheck != null ? groundCheck.position : transform.position;
             _feetSource.transform.position = feet + transform.right * (_leftFoot ? -0.15f : 0.15f);
             _feetSource.pitch = (IsRunning ? 1.1f : 1.0f) * Random.Range(0.94f, 1.06f);
-            _feetSource.PlayOneShot(clip, IsRunning ? 0.85f : 0.6f);
+            // Ferido: um pé pisa firme e o outro arrasta (mais grave e mais fraco).
+            float volume = IsRunning ? 0.85f : 0.6f;
+            if (_woundBlend > 0.5f && _leftFoot)
+            {
+                _feetSource.pitch *= 0.8f;
+                volume *= 0.55f;
+            }
+            _feetSource.PlayOneShot(clip, volume);
             _stepTimer = 1f / stepRate;
         }
     }

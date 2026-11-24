@@ -81,6 +81,7 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
     `screamClip` aceita um grito gravado). Depois do corte há `aftermathSeconds` de choque em `Cutscene` antes de avançar a narrativa e ir pros agiotas.
   - Ferido (`WoundedFx`, ligado pelo `ArmQuest` nos estágios Deliver/Done até o game over): vinheta pulsando com batimento, sangue na tela,
     vista escurecendo, tremor contínuo + espasmos, gemidos (só em `Exploring`), respiração ofegante baixa e gotas de sangue no chão.
+    Junto, `PlayerMotor.SetWounded(true)`: ~42% da velocidade de andar, mancando (velocidade e câmera oscilam por passada), sem correr nem pular.
 - Editor: `Tools > Hand Robber > Setup Arm Quest / Setup Arm Spawns`.
 
 ### PC (`Scripts/PC`)
