@@ -24,10 +24,44 @@ public class CemetaryHunt : MonoBehaviour
     [SerializeField] private float stepIntervalRun = 0.35f;
 
 
-    [Header("Sound Detection")]
-    [SerializeField] private float runHearDistance = 1f;
-    [SerializeField] private float walkHearDistance = 1f;
+    [Header("Visão")]
+    [Tooltip("Até onde ele enxerga.")]
+    [SerializeField] private float viewDistance = 24f;
+    [Tooltip("Abertura do cone de visão (graus). Fora dele (atrás e nos lados) ele só percebe pelo barulho.")]
+    [SerializeField, Range(10f, 180f)] private float viewAngle = 110f;
+    [Tooltip("Altura dos olhos acima do pé do monstro.")]
+    [SerializeField] private float eyeHeight = 1.6f;
+    [Tooltip("O que bloqueia a visão e abafa o som: muros, lápides, terreno. Triggers são ignorados.")]
+    [SerializeField] private LayerMask sightBlockers = ~0;
+    [Tooltip("Segundos pra ter certeza de que é o jogador quando ele está colado nele / no limite da visão.")]
+    [SerializeField] private float noticeTimeNear = 0.25f;
+    [SerializeField] private float noticeTimeFar = 2.2f;
+    [Tooltip("Jogador parado demora mais pra ser notado (multiplica o tempo).")]
+    [SerializeField] private float stillNoticeMultiplier = 1.8f;
+
+    [Header("Audição (barulho do jogador)")]
+    [Tooltip("Raio do barulho correndo.")]
+    [SerializeField] private float runNoiseRadius = 14f;
+    [Tooltip("Raio do barulho andando. Parado não faz barulho.")]
+    [SerializeField] private float walkNoiseRadius = 4f;
+    [Tooltip("Raio do barulho ao cair de um pulo.")]
+    [SerializeField] private float landNoiseRadius = 8f;
+    [Tooltip("Barulho atrás de muro/lápide chega mais fraco (multiplica o raio).")]
+    [SerializeField, Range(0f, 1f)] private float muffledFactor = 0.55f;
+
+    [Header("Comportamento")]
+    [Tooltip("Suspeita (0..1) a partir da qual ele sai da patrulha pra investigar.")]
+    [SerializeField, Range(0f, 1f)] private float investigateThreshold = 0.3f;
+    [Tooltip("Quanto a suspeita cai por segundo sem ver nem ouvir nada.")]
+    [SerializeField] private float suspicionDecay = 0.12f;
+    [Tooltip("Velocidade investigando = patrulha × isto.")]
+    [SerializeField] private float investigateSpeedMultiplier = 1.3f;
+    [Tooltip("Segundos olhando em volta no ponto investigado.")]
+    [SerializeField] private float investigateLookTime = 4f;
+    [Tooltip("Perdeu o jogador de vista: por esse tempo ainda vai atrás de onde ele está (intuição).")]
     [SerializeField] private float chaseMemory = 2f;
+    [Tooltip("Segundos procurando no último lugar onde viu o jogador antes de voltar à patrulha.")]
+    [SerializeField] private float searchTime = 6f;
     [SerializeField] private AudioSource stepSound;
     [Tooltip("Respiração em loop. Vazio = respiração gerada por código.")]
     [SerializeField] private AudioClip breathClip;
@@ -61,6 +95,22 @@ public class CemetaryHunt : MonoBehaviour
     [SerializeField] private float pullDistance = 2.5f;
     private bool wasHiding;
     private bool sawPlayerHide;
+
+    private enum Mind { Patrol, Investigate, Chase, Search }
+    private Mind mind = Mind.Patrol;
+    private float suspicion;
+    private Vector3 lastStimulus;          // último barulho/vulto (investigação)
+    private Vector3 lastKnownPosition;     // último lugar onde viu o jogador (perseguição/busca)
+    private float lastSeenTime = -999f;    // viu de verdade (decide se viu o jogador entrar na cova)
+    private float lastTrackTime = -999f;   // localizou por visão ou barulho (decide se ainda vai direto nele)
+    private float mindTimer;               // olhando em volta (investigação/busca)
+    private float lookBaseYaw;
+    private bool arrivedAtTarget;
+    private bool playerVisible;
+    private bool playerWasGrounded = true;
+    private float senseTimer;
+    private float nextAlertSoundTime;
+    private const float SenseInterval = 0.1f;
 
     private float chaseTimer = 0f;
     private float idleWaitTimer = 0f;
@@ -167,6 +217,7 @@ public class CemetaryHunt : MonoBehaviour
             float distance = DistanceToPlayer();
             target = Mathf.Clamp01(1f - distance / Mathf.Max(heartbeatDistance, 0.1f));
             if (state == BullyStates.Run) target = Mathf.Max(target, 0.85f);
+            if (mind == Mind.Investigate || mind == Mind.Search) target = Mathf.Max(target, 0.55f);
         }
         heartbeatLevel = Mathf.MoveTowards(heartbeatLevel, target, Time.deltaTime * 0.6f);
         if (heartbeatLevel < 0.05f) { heartbeatTimer = 0f; return; }
@@ -211,6 +262,7 @@ public class CemetaryHunt : MonoBehaviour
         chaseTimer = 0f;
         wasHiding = false;
         sawPlayerHide = false;
+        ResetMind();
     }
 
     private void OnJumpscareStopped(PlayableDirector director)
@@ -295,6 +347,7 @@ public class CemetaryHunt : MonoBehaviour
         if (agent.isOnNavMesh) agent.Warp(startPosition);
         transform.rotation = startRotation;
         chaseTimer = 0f;
+        ResetMind();
         nextJumpscareTime = Time.time + jumpscareCooldown;
 
         UnlockPlayer();
@@ -335,16 +388,17 @@ public class CemetaryHunt : MonoBehaviour
 
         if (!agent.isOnNavMesh) return;
 
-        HandleChaseDetection();
-
-        if (chaseTimer > 0f)
+        senseTimer -= Time.deltaTime;
+        if (senseTimer <= 0f)
         {
-            chaseTimer -= Time.deltaTime;
+            senseTimer = SenseInterval;
+            Sense(SenseInterval);
         }
 
         bool isHiding = cemetaryManager != null && cemetaryManager.IsHiding;
+        // Só "viu entrar na cova" se estava perseguindo e com o jogador à vista naquele momento.
         if (isHiding && !wasHiding)
-            sawPlayerHide = state == BullyStates.Run && DistanceToPlayer() <= seeHideDistance;
+            sawPlayerHide = mind == Mind.Chase && Time.time - lastSeenTime < 0.75f && DistanceToPlayer() <= seeHideDistance;
         if (!isHiding) sawPlayerHide = false;
         wasHiding = isHiding;
 
@@ -359,23 +413,258 @@ public class CemetaryHunt : MonoBehaviour
                 if (jumpscare != null) StartJumpscare();
                 return;
             }
+            HandleRotation();
+            return;
         }
-        else if (chaseTimer > 0f && !isHiding)
+
+        switch (mind)
         {
-            FollowPlayer();
-        }
-        else
-        {
-            if (state == BullyStates.Run)
-            {
-                currentPointIndex = GetNearestPointIndex();
-                SetDestination(patrolPoints[currentPointIndex].position);
-                ChangeState(BullyStates.Walk);
-            }
-            HandlePatrolLogic();
+            case Mind.Patrol: UpdatePatrol(); break;
+            case Mind.Investigate: UpdateInvestigate(); break;
+            case Mind.Chase: UpdateChase(isHiding); break;
+            case Mind.Search: UpdateSearch(); break;
         }
 
         HandleRotation();
+    }
+
+    // ── Percepção ────────────────────────────────────────────────────────────
+
+    // Olha e escuta (10x por segundo). Visão só no cone da frente e sem nada no meio;
+    // audição em volta toda, pelo barulho que o jogador faz, abafada atrás de muros e lápides.
+    private void Sense(float dt)
+    {
+        bool hiding = cemetaryManager != null && cemetaryManager.IsHiding;
+        float distance = DistanceToPlayer();
+        playerVisible = !hiding && CanSeePlayer(distance);
+
+        bool stimulus = false;
+        if (playerVisible)
+        {
+            stimulus = true;
+            lastSeenTime = Time.time;
+            lastTrackTime = Time.time;
+            lastKnownPosition = playerT.position;
+            lastStimulus = playerT.position;
+
+            float near01 = Mathf.Clamp01(distance / Mathf.Max(viewDistance, 0.1f));
+            float noticeTime = Mathf.Lerp(noticeTimeNear, noticeTimeFar, near01);
+            if (!IsPlayerMoving()) noticeTime *= stillNoticeMultiplier;
+            suspicion += dt / Mathf.Max(noticeTime, 0.01f);
+        }
+
+        float noise = hiding ? 0f : PlayerNoiseRadius();
+        if (noise > 0f && distance <= noise)
+        {
+            if (!HasLineOfSight(EyePosition(), PlayerChest())) noise *= muffledFactor;
+            if (distance <= noise)
+            {
+                stimulus = true;
+                float strength = 1f - distance / noise;
+                lastStimulus = playerT.position + Random.insideUnitSphere * Mathf.Lerp(3f, 0.5f, strength);
+                lastStimulus.y = playerT.position.y;
+                // Perseguindo, ouvir o jogador fugir mantém ele no rastro.
+                if (mind == Mind.Chase)
+                {
+                    lastTrackTime = Time.time;
+                    lastKnownPosition = playerT.position;
+                }
+                // Só pelo barulho ele investiga; só tem certeza (persegue) se for bem pertinho.
+                float cap = strength > 0.75f ? 1f : 0.9f;
+                suspicion = Mathf.Min(Mathf.Max(suspicion, cap * 0.35f) + strength * 1.5f * dt, Mathf.Max(cap, suspicion));
+            }
+        }
+
+        if (!stimulus && mind != Mind.Chase) suspicion -= suspicionDecay * dt;
+        suspicion = Mathf.Clamp01(suspicion);
+
+        if (suspicion >= 1f && mind != Mind.Chase && (playerVisible || stimulus)) StartChase();
+        else if (mind == Mind.Patrol && suspicion >= investigateThreshold) StartInvestigate();
+        else if (mind == Mind.Investigate && stimulus) SetInvestigateTarget(lastStimulus);
+        else if (mind == Mind.Search && stimulus) StartInvestigate();
+    }
+
+    private bool CanSeePlayer(float distance)
+    {
+        if (distance > viewDistance) return false;
+        Vector3 eye = EyePosition();
+        Vector3 head = PlayerHead();
+        Vector3 toPlayer = head - eye;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, toPlayer) > viewAngle * 0.5f) return false;
+        return HasLineOfSight(eye, head) || HasLineOfSight(eye, PlayerChest());
+    }
+
+    // Nada entre os dois pontos além do próprio jogador (muros, lápides e terreno bloqueiam; triggers não).
+    private bool HasLineOfSight(Vector3 from, Vector3 to)
+    {
+        if (!Physics.Linecast(from, to, out RaycastHit hit, sightBlockers, QueryTriggerInteraction.Ignore)) return true;
+        return hit.collider.GetComponentInParent<PlayerController>() != null;
+    }
+
+    private Vector3 EyePosition() => transform.position + Vector3.up * eyeHeight;
+    private Vector3 PlayerChest() => playerT.position + Vector3.up * 0.9f;
+
+    private Vector3 PlayerHead()
+    {
+        var cam = Camera.main;
+        return cam != null && (cam.transform.position - playerT.position).sqrMagnitude < 9f
+            ? cam.transform.position
+            : playerT.position + Vector3.up * 1.6f;
+    }
+
+    // Raio do barulho que o jogador está fazendo agora.
+    private float PlayerNoiseRadius()
+    {
+        if (playerController == null && GameManager.Instance != null)
+            playerController = GameManager.Instance.GetPlayerController();
+        if (playerController == null) return 0f;
+
+        float radius = 0f;
+        if (playerController.IsRunning) radius = runNoiseRadius;
+        else if (playerController.IsMoving) radius = walkNoiseRadius;
+
+        bool grounded = playerController.IsGrounded;
+        if (grounded && !playerWasGrounded) radius = Mathf.Max(radius, landNoiseRadius);
+        playerWasGrounded = grounded;
+        return radius;
+    }
+
+    private bool IsPlayerMoving()
+    {
+        if (playerController == null && GameManager.Instance != null)
+            playerController = GameManager.Instance.GetPlayerController();
+        return playerController != null && playerController.IsMoving;
+    }
+
+    // ── Estados da mente ─────────────────────────────────────────────────────
+
+    private void ResetMind()
+    {
+        mind = Mind.Patrol;
+        suspicion = 0f;
+        lastSeenTime = -999f;
+        lastTrackTime = -999f;
+        mindTimer = 0f;
+        playerVisible = false;
+    }
+
+    private void UpdatePatrol()
+    {
+        if (state == BullyStates.Run)
+        {
+            currentPointIndex = GetNearestPointIndex();
+            SetDestination(patrolPoints[currentPointIndex].position);
+            ChangeState(BullyStates.Walk);
+        }
+        HandlePatrolLogic();
+    }
+
+    private void StartInvestigate()
+    {
+        bool fromPatrol = mind == Mind.Patrol;
+        mind = Mind.Investigate;
+        // Avisa o jogador que ele foi percebido (dá tempo de se esconder).
+        if (fromPatrol && Time.time >= nextAlertSoundTime)
+        {
+            nextAlertSoundTime = Time.time + 8f;
+            GameAudio.Play2D(Sfx.StingerLow, 0.45f, 0f);
+        }
+        SetInvestigateTarget(lastStimulus);
+    }
+
+    private void SetInvestigateTarget(Vector3 point)
+    {
+        arrivedAtTarget = false;
+        mindTimer = investigateLookTime;
+        if (NavMesh.SamplePosition(point, out NavMeshHit hit, 4f, NavMesh.AllAreas)) point = hit.position;
+        SetDestination(point);
+        if (state != BullyStates.Walk) ChangeState(BullyStates.Walk);
+        agent.speed = recepSo.patrolSpeed * investigateSpeedMultiplier;
+    }
+
+    private void UpdateInvestigate()
+    {
+        if (!arrivedAtTarget)
+        {
+            if (!ReachedDestination()) return;
+            arrivedAtTarget = true;
+            lookBaseYaw = transform.eulerAngles.y;
+            ChangeState(BullyStates.Idle);
+        }
+
+        LookAround();
+        mindTimer -= Time.deltaTime;
+        if (mindTimer > 0f) return;
+
+        mind = Mind.Patrol;
+        suspicion = Mathf.Min(suspicion, investigateThreshold * 0.5f);
+        idleWaitTimer = 0f;
+    }
+
+    private void StartChase()
+    {
+        mind = Mind.Chase;
+        suspicion = 1f;
+        chaseTimer = chaseMemory;
+        lastTrackTime = Time.time;
+        lastKnownPosition = playerT.position;
+        FollowPlayer();
+    }
+
+    private void UpdateChase(bool isHiding)
+    {
+        // Vendo o jogador (ou logo depois de perder: intuição) vai direto nele; depois, no último lugar visto.
+        bool tracking = !isHiding && (playerVisible || Time.time - lastTrackTime < chaseMemory);
+        if (tracking)
+        {
+            FollowPlayer();
+            return;
+        }
+
+        if (state != BullyStates.Run) ChangeState(BullyStates.Run);
+        repathTimer -= Time.deltaTime;
+        if (repathTimer <= 0f)
+        {
+            repathTimer = chaseRepathInterval;
+            SetDestination(lastKnownPosition);
+        }
+        if (!ReachedDestination()) return;
+
+        // Chegou onde viu por último e não achou: procura em volta.
+        mind = Mind.Search;
+        mindTimer = searchTime;
+        lookBaseYaw = transform.eulerAngles.y;
+        suspicion = Mathf.Max(investigateThreshold, 0.6f);
+        ChangeState(BullyStates.Idle);
+    }
+
+    private void UpdateSearch()
+    {
+        LookAround();
+        mindTimer -= Time.deltaTime;
+        if (mindTimer > 0f) return;
+
+        mind = Mind.Patrol;
+        suspicion = 0.2f;
+        idleWaitTimer = 0f;
+    }
+
+    // Parado, vira o corpo de um lado pro outro procurando.
+    private void LookAround()
+    {
+        float yaw = lookBaseYaw + Mathf.Sin(Time.time * 0.9f) * 75f;
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, yaw, 0f), Time.deltaTime * 2.5f);
+    }
+
+    private bool ReachedDestination()
+    {
+        if (agent.pathPending) return false;
+        if (!agent.hasPath) return true;
+        bool moving = agent.velocity.sqrMagnitude > 0.01f;
+        stuckTimer = moving ? 0f : stuckTimer + Time.deltaTime;
+        if (stuckTimer > stuckTimeout) { stuckTimer = 0f; return true; }
+        return agent.remainingDistance <= agent.stoppingDistance + 0.6f;
     }
 
     // Para o monstro no lugar. Com a espera zerada, ele retoma a patrulha assim que puder andar de novo.
@@ -383,6 +672,11 @@ public class CemetaryHunt : MonoBehaviour
     {
         chaseTimer = 0f;
         idleWaitTimer = 0f;
+        if (mind != Mind.Patrol)
+        {
+            mind = Mind.Patrol;
+            suspicion = Mathf.Min(suspicion, investigateThreshold * 0.5f);
+        }
         if (state != BullyStates.Idle) ChangeState(BullyStates.Idle);
         else SetStopped(true);
     }
@@ -402,25 +696,6 @@ public class CemetaryHunt : MonoBehaviour
 
         bool arrived = !agent.pathPending && agent.hasPath && agent.remainingDistance <= agent.stoppingDistance + 0.5f;
         return arrived && distance <= pullDistance * 3f;
-    }
-
-    private void HandleChaseDetection()
-    {
-        float distanceToPlayer = DistanceToPlayer();
-        bool isPlayerRunning = IsPlayerRunning();
-
-        if ((isPlayerRunning && distanceToPlayer <= runHearDistance) ||
-            (!isPlayerRunning && distanceToPlayer <= walkHearDistance))
-        {
-            chaseTimer = chaseMemory;
-        }
-    }
-
-    private bool IsPlayerRunning()
-    {
-        if (playerController == null && GameManager.Instance != null)
-            playerController = GameManager.Instance.GetPlayerController();
-        return playerController != null && playerController.IsRunning;
     }
 
     private void HandlePatrolLogic()
@@ -472,6 +747,11 @@ public class CemetaryHunt : MonoBehaviour
 
     private void HandleRotation()
     {
+        if (mind == Mind.Chase && playerVisible && DistanceToPlayer() < 6f)
+        {
+            RotateTowards(playerT.position);
+            return;
+        }
         if (state == BullyStates.Idle || !agent.hasPath) return;
 
         // Olha pra onde está andando (próxima curva do caminho), não através das paredes.
@@ -624,5 +904,27 @@ public class CemetaryHunt : MonoBehaviour
             }
         }
         return index;
+    }
+
+    // Cone de visão (amarelo) e raios de barulho correndo/andando (laranja/verde) com o monstro selecionado.
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 eye = transform.position + Vector3.up * eyeHeight;
+        Gizmos.color = new Color(1f, 0.9f, 0.2f, 0.8f);
+        Vector3 left = Quaternion.Euler(0f, -viewAngle * 0.5f, 0f) * transform.forward;
+        Vector3 right = Quaternion.Euler(0f, viewAngle * 0.5f, 0f) * transform.forward;
+        Gizmos.DrawLine(eye, eye + left * viewDistance);
+        Gizmos.DrawLine(eye, eye + right * viewDistance);
+        Vector3 previous = eye + left * viewDistance;
+        for (int i = 1; i <= 16; i++)
+        {
+            Vector3 next = eye + Quaternion.Euler(0f, -viewAngle * 0.5f + viewAngle * i / 16f, 0f) * transform.forward * viewDistance;
+            Gizmos.DrawLine(previous, next);
+            previous = next;
+        }
+        Gizmos.color = new Color(1f, 0.5f, 0.1f, 0.6f);
+        Gizmos.DrawWireSphere(transform.position, runNoiseRadius);
+        Gizmos.color = new Color(0.3f, 1f, 0.3f, 0.6f);
+        Gizmos.DrawWireSphere(transform.position, walkNoiseRadius);
     }
 }

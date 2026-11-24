@@ -62,11 +62,14 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
   `CutsceneTarget.keepEndPoseOnLoad` pra eles voltarem na pose do fim da Timeline (o portão do cemitério usa isso).
 
 ### Cemitério (`Scripts/Cemetary`)
-- `CemetaryHunt`: monstro com NavMesh (patrulha → perseguição → jumpscare por Timeline → reset). `CemetaryManager` + `HidingSpot`: esconder em covas.
+- `CemetaryHunt`: monstro com NavMesh. Percepção: **visão** em cone (`viewAngle` 110°, `viewDistance` 24 m, linha de visada com `sightBlockers`,
+  tempo pra notar entre `noticeTimeNear`/`noticeTimeFar`) e **audição** 360° pelo barulho do jogador (parado 0, andando `walkNoiseRadius`,
+  correndo `runNoiseRadius`, aterrissagem `landNoiseRadius`; abafado atrás de muros/lápides). Suspeita 0..1 → estados Patrol → Investigate
+  (vai ao barulho e olha em volta) → Chase → Search (último lugar visto) → Patrol; jumpscare por Timeline → reset. Gizmos com o monstro selecionado. `CemetaryManager` + `HidingSpot`: esconder em covas.
 - Escondido tempo demais (`CemetaryManager`): aos `strangeAfter` (15 s) começam sussurros, terra caindo e mãos (`GraveDreadFx`);
   aos `deathAfter` (30 s) morre enterrado vivo e renasce no portão (`CemetaryHunt.ResetAfterPlayerDeath`). Fora da cova o tempo baixa 2× mais rápido.
   `ScreenShake.SetSustained(dono, valor)` aceita vários donos (cova e corte do braço).
-- 9 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..8)`): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
+- 18 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..17)`; as 9..17 são cópias da `Cova (1)` com o mesmo buraco): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
   cruz `Lapide` e `HidingPoint`/`ExitPoint`. Mexeu no terreno? **Rebake do NavMeshSurface** (`Terrain`, `NavMesh-Terrain.asset`), senão o monstro anda por cima dos buracos.
 - Muros e portões (`MuroCemiterio`, `MuroCUrto`, `Gate`): cada peça tem **MeshCollider** e **NavMeshObstacle** (caixa, carve).
   Peça nova de muro precisa dos dois também. Além deles há 6 colisores invisíveis grandes em `Cemiterio/Collider`.
