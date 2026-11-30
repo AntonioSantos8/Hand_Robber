@@ -12984,7 +12984,7 @@ GameObject:
   - component: {fileID: 334015226}
   m_Layer: 0
   m_Name: Terrain_(100.00, 0.00, 44.80)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -15050,7 +15050,7 @@ GameObject:
   - component: {fileID: 372142373}
   m_Layer: 0
   m_Name: Terrain_(-100.00, 0.00, -55.20)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -16658,7 +16658,7 @@ GameObject:
   - component: {fileID: 404166295}
   m_Layer: 0
   m_Name: Terrain_(100.00, 0.00, -55.20)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -19363,7 +19363,7 @@ Transform:
   m_GameObject: {fileID: 464048147}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 12.268253, y: 2.6089513, z: -17.347267}
+  m_LocalPosition: {x: 4.422127, y: 2.603697, z: 2.4922218}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -25934,7 +25934,7 @@ Transform:
   m_GameObject: {fileID: 493265224}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 21.737408, y: 2.700633, z: -29.398918}
+  m_LocalPosition: {x: 21.849491, y: 2.3590946, z: 23.506382}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -27322,7 +27322,7 @@ Transform:
   m_GameObject: {fileID: 535275877}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 1.0043049, y: -0.121483564, z: 0}
+  m_LocalPosition: {x: 1.0042992, y: -0.23677397, z: -0.0000076293945}
   m_LocalScale: {x: 36.886646, y: 36.88664, z: 16.226604}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -28701,7 +28701,7 @@ Transform:
   m_GameObject: {fileID: 564288090}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 34.741283, y: 2.4154646, z: 66.175644}
+  m_LocalPosition: {x: 33.736977, y: 2.4049563, z: 66.17564}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -30524,7 +30524,7 @@ Transform:
   m_GameObject: {fileID: 599426773}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 47.36682, y: 2.55208, z: 59.288986}
+  m_LocalPosition: {x: 47.366817, y: 2.5625882, z: 60.580227}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -38778,7 +38778,7 @@ Transform:
   m_GameObject: {fileID: 808151272}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -17.000034, y: 2.3247766, z: 2.45187}
+  m_LocalPosition: {x: -16.775862, y: 2.18028, z: -25.009586}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -40723,7 +40723,7 @@ GameObject:
   - component: {fileID: 862691776}
   m_Layer: 0
   m_Name: Terrain_(-100.00, 0.00, 44.80)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -44016,7 +44016,7 @@ Transform:
   m_GameObject: {fileID: 932929319}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 17.433247, y: 2.6053019, z: -41.45057}
+  m_LocalPosition: {x: -3.0787697, y: 2.3635979, z: -23.96492}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -44345,7 +44345,7 @@ GameObject:
   - component: {fileID: 946126077}
   m_Layer: 0
   m_Name: Terrain_(0.00, 0.00, 144.80)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -69148,7 +69148,7 @@ Transform:
   m_GameObject: {fileID: 1550428360}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 1.0043049, y: -0.121483564, z: 0}
+  m_LocalPosition: {x: 1.0042992, y: -0.18704605, z: -0.0000076293945}
   m_LocalScale: {x: 36.886646, y: 36.88664, z: 16.226604}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -69671,7 +69671,7 @@ GameObject:
   - component: {fileID: 1561422143}
   m_Layer: 0
   m_Name: Terrain_(-100.00, -37.50, 144.80)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -75608,7 +75608,7 @@ Transform:
   m_GameObject: {fileID: 1588337774}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 1.0043049, y: -0.121483564, z: 0}
+  m_LocalPosition: {x: 1.0042992, y: -0.2375884, z: 0}
   m_LocalScale: {x: 36.886646, y: 36.88664, z: 16.226604}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -80283,7 +80283,7 @@ GameObject:
   - component: {fileID: 1709534375}
   m_Layer: 0
   m_Name: Terrain_(0.00, 0.00, -55.20)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -81645,7 +81645,7 @@ Transform:
   m_GameObject: {fileID: 1763377510}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 48.5146, y: 2.310376, z: 78.227295}
+  m_LocalPosition: {x: 48.774532, y: 2.3419027, z: 77.2572}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -84001,7 +84001,7 @@ Transform:
   m_GameObject: {fileID: 1813143788}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 9.6857605, y: 2.5303717, z: -27.677254}
+  m_LocalPosition: {x: 2.7363281, y: 2.4410477, z: -26.780556}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -84255,6 +84255,8 @@ MonoBehaviour:
   jumpscare: {fileID: 1814162014}
   camToActive: {fileID: 2043206778}
   jumpscareCooldown: 3
+  respawnSpread: 8
+  minRespawnDistance: 40
 --- !u!4 &1814162011 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8819175323780358786, guid: 1f9448503efb1fe42a27b61049cbab92, type: 3}
@@ -90484,7 +90486,7 @@ GameObject:
   - component: {fileID: 1990883025}
   m_Layer: 0
   m_Name: Terrain_(100.00, 0.00, 144.80)
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -91739,7 +91741,7 @@ Transform:
   m_GameObject: {fileID: 2018782491}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 13.129086, y: 2.6667814, z: -7.8781166}
+  m_LocalPosition: {x: 6.9642715, y: 2.2674453, z: 21.825054}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -93017,7 +93019,7 @@ GameObject:
   - component: {fileID: 2047202443}
   m_Layer: 6
   m_Name: Terrain
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -95060,7 +95062,7 @@ Transform:
   m_GameObject: {fileID: 2091007518}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 21.737408, y: 2.767242, z: -12.182278}
+  m_LocalPosition: {x: 12.0978775, y: 2.247055, z: 24.582409}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

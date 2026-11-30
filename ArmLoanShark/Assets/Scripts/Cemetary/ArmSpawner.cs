@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Sorteia, a cada partida, um ponto diferente pra cada braço do cemitério.
+/// Sorteia, a cada partida (e quando o jogador morre e perde os braços), um ponto diferente pra cada braço do cemitério.
 /// Cada braço mantém, no ponto novo, a mesma altura em relação ao chão que tinha na cena (ajustada no
 /// editor pra ele ficar deitado e encostado na grama), então não fica enterrado nem flutuando.
 /// </summary>
@@ -15,7 +15,12 @@ public class ArmSpawner : MonoBehaviour
     [Tooltip("Mantém a altura de cada braço em relação ao chão (a da cena) no ponto sorteado.")]
     [SerializeField] private bool keepHeightAboveGround = true;
 
-    private void Awake()
+    public Transform[] SpawnPoints => spawnPoints;
+
+    private void Awake() => Scatter();
+
+    /// <summary>Sorteia de novo o lugar de todos os braços.</summary>
+    public void Scatter()
     {
         if (arms == null || spawnPoints == null || spawnPoints.Length == 0) return;
         if (spawnPoints.Length < arms.Length)

@@ -20,6 +20,7 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     private bool _collected;
     private Vector3 _baseScale;
     public bool IsCollected => _collected;
+    public ItemSO Item => item;
 
     private void Awake() => _baseScale = transform.localScale;
 
@@ -65,5 +66,14 @@ public class CollectableInteractable : MonoBehaviour, IInteractable
     {
         _collected = collected;
         if (destroyOnCollect && collected) gameObject.SetActive(false);
+    }
+
+    /// <summary>Volta pro mundo como se nunca tivesse sido pego (ex.: braços perdidos ao morrer).</summary>
+    public void ResetCollectable()
+    {
+        _collected = false;
+        gameObject.SetActive(true); // antes da escala: se nunca esteve ativo, é aqui que o Awake guarda ela
+        transform.DOKill();
+        transform.localScale = _baseScale;
     }
 }

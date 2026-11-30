@@ -11,6 +11,8 @@ public class AmbienceController : MonoBehaviour
 {
     private const float CrossfadeSeconds = 2.5f;
     private const float CheckInterval = 0.5f;
+    /// <summary>Depois da tela de morte, o primeiro som solto (corvo, galho...) vem logo, pra área não voltar muda.</summary>
+    private const float EventDelayAfterDeath = 3f;
     /// <summary>Volume geral do ambiente (loops e sons soltos). Ajuste aqui se ficar alto/baixo demais.</summary>
     public const float Level = 0.35f;
 
@@ -100,6 +102,8 @@ public class AmbienceController : MonoBehaviour
 
     private static void Fade(AudioSource source, float target, float step)
     {
+        // O loop para quando some de vez (ex.: tela de morte). Se a área continua a mesma, é aqui que ele volta.
+        if (target > 0f && !source.isPlaying && source.clip != null) source.Play();
         source.volume = Mathf.MoveTowards(source.volume, target, step);
         if (source.volume <= 0f && source.isPlaying && target <= 0f) source.Stop();
     }
@@ -188,7 +192,11 @@ public class AmbienceController : MonoBehaviour
     {
         if (Time.timeScale == 0f || _area == Ambience.None || _area == Ambience.Menu) return;
         var director = GameDirector.Instance;
-        if (director != null && director.CurrentState == GameState.GameOver) return;
+        if (director != null && director.CurrentState == GameState.GameOver)
+        {
+            _eventTimer = EventDelayAfterDeath;
+            return;
+        }
 
         _eventTimer -= Time.deltaTime;
         if (_eventTimer > 0f) return;

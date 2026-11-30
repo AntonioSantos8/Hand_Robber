@@ -136,6 +136,11 @@ public class SavePositionManager : MonoBehaviour
 
     void Update()
     {
+        // Atalhos só de desenvolvimento: o O apaga o save sem perguntar. Na tela de morte/game over nem no
+        // modo dev: carregar no meio faria o jogador renascer por cima do save carregado.
+        var director = GameDirector.Instance;
+        if (director == null || !director.DevMode || director.CurrentState == GameState.GameOver) return;
+
         if (Input.GetKeyDown(KeyCode.U)) SaveGame();
         if (Input.GetKeyDown(KeyCode.I)) LoadGame();
         if (Input.GetKeyDown(KeyCode.O)) { DeleteSave(); ShowFeedback("Save deleted", 2f); }
@@ -147,13 +152,33 @@ public class SavePositionManager : MonoBehaviour
         if (_preserveFailedSave || playerTransform == null || GameDirector.Instance == null || Inventory.Instance == null) return;
         // Morto (caído no chão): fica valendo o último save de antes.
         if (GameDirector.Instance.CurrentState == GameState.GameOver) return;
+        // Morrendo no cemitério (susto, enterro): vale o save da morte, que já perdeu os braços.
+        var hunt = FindAnyObjectByType<CemetaryHunt>();
+        if (hunt != null && hunt.IsPlayerDying) return;
 
+        // Escondido numa cova: salva o lugar de saída, senão o load nasce dentro do buraco.
+        var cemetery = FindAnyObjectByType<CemetaryManager>();
+        Vector3 position = cemetery != null && cemetery.IsHiding ? cemetery.ExitPosition : playerTransform.position;
+        string targetId = SceneTransitioner.Instance != null ? SceneTransitioner.Instance.LastTargetId : "";
+        WriteSave(position, playerTransform.eulerAngles.y, targetId, showFeedback: true);
+    }
+
+    /// <summary>
+    /// Salva no começo da morte, com o jogador já no ponto onde vai renascer: fechar o jogo no susto ou na
+    /// tela de morte não devolve o que ele perdeu. Sem aviso na tela e sem trocar a miniatura.
+    /// </summary>
+    public void SaveAtDeath(Transform respawnPoint)
+    {
+        if (_preserveFailedSave || respawnPoint == null || GameDirector.Instance == null || Inventory.Instance == null) return;
+
+        var target = respawnPoint.GetComponent<SceneTransitionTarget>();
+        WriteSave(respawnPoint.position, respawnPoint.eulerAngles.y, target != null ? target.TargetId : "", showFeedback: false);
+    }
+
+    private void WriteSave(Vector3 position, float yaw, string targetId, bool showFeedback)
+    {
         try
         {
-            // Escondido numa cova: salva o lugar de saída, senão o load nasce dentro do buraco.
-            var cemetery = FindAnyObjectByType<CemetaryManager>();
-            Vector3 position = cemetery != null && cemetery.IsHiding ? cemetery.ExitPosition : playerTransform.position;
-
             var data = new GameSaveData
             {
                 version = 6,
@@ -162,8 +187,8 @@ public class SavePositionManager : MonoBehaviour
                 posX = position.x,
                 posY = position.y,
                 posZ = position.z,
-                rotY = playerTransform.eulerAngles.y,
-                lastTargetId = SceneTransitioner.Instance != null ? SceneTransitioner.Instance.LastTargetId : "",
+                rotY = yaw,
+                lastTargetId = targetId,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 itemIds = Inventory.Instance.CaptureItemIds(),
                 collectedObjects = WorldSaveState.Capture<CollectableInteractable>(c => c.IsCollected),
@@ -184,7 +209,7 @@ public class SavePositionManager : MonoBehaviour
                 File.Replace(tempPath, SaveFilePath, SaveFilePath + ".bak");
             else
                 File.Move(tempPath, SaveFilePath);
-            if (isActiveAndEnabled)
+            if (showFeedback && isActiveAndEnabled)
             {
                 CancelFeedback();
                 _feedbackCoroutine = StartCoroutine(SaveFeedbackRoutine());

@@ -86,6 +86,7 @@ public class ArmQuest : MonoBehaviour
     private float revealTimer;
     private float cutHold;
     private int shownArms = -1;
+    private bool restartMission; // perdeu os braços: mostra a missão zerada quando o jogador renascer
     private int shownDelivered = -1;
     private bool finalDialoguePending;
     private float finalDialogueTimer;
@@ -108,6 +109,46 @@ public class ArmQuest : MonoBehaviour
     private static readonly float[] GruntAt = { 0.1f, 0.27f, 0.45f, 0.62f, 0.78f, 0.9f };
 
     private int TotalArms => armsToFind + 1;
+
+    public Texture2D[] BloodSplatters => bloodSplatters;
+
+    /// <summary>
+    /// Morreu no cemitério: perde os braços que carregava, que voltam pro cemitério em lugares sorteados,
+    /// e a busca recomeça. Depois de cortar o próprio braço não perde mais nada (a história já avançou).
+    /// Devolve quantos braços perdeu.
+    /// </summary>
+    public int LoseCarriedArms()
+    {
+        if (armItem == null || Inventory.Instance == null) return 0;
+        if (stage >= Stage.Deliver || CountHeld() + CountDelivered() >= TotalArms) return 0;
+
+        int lost = 0;
+        while (Inventory.Instance.RemoveItem(armItem)) lost++;
+        if (lost == 0) return 0;
+
+        foreach (var collectable in FindObjectsByType<CollectableInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (collectable.Item == armItem) collectable.ResetCollectable();
+        }
+        foreach (var spawner in FindObjectsByType<ArmSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            spawner.Scatter();
+
+        // Pode ter morrido no meio do corte: limpa a barra, o sangue, a serra e o tremor.
+        if (stage == Stage.Reveal) StopReveal();
+        SetCutProgress(0f);
+        ShakeBar(0f);
+        UpdateSawSound(false);
+        ScreenShake.SetSustained(this, 0f);
+        if (cutFx != null) Destroy(cutFx.gameObject);
+        cutFx = null;
+        nextGrunt = 0;
+
+        stage = Stage.Searching;
+        lastObtained = 0;
+        shownArms = 0;
+        restartMission = true;
+        return lost;
+    }
 
     /// <summary>
     /// Usado pelo load (depois do inventário e das entregas já restaurados): true se o save está
@@ -228,6 +269,14 @@ public class ArmQuest : MonoBehaviour
         if (lastObtained >= 0 && obtained > lastObtained && IsExploring())
             GameAudio.Play2D(Sfx.StingerLow, 0.7f, 0f);
         lastObtained = obtained;
+
+        // Só depois de renascer: o texto (e o som dele) não aparecem por cima da tela de morte.
+        if (restartMission && IsExploring())
+        {
+            restartMission = false;
+            shownArms = obtained;
+            SetMission(string.Format(searchingText, obtained));
+        }
 
         if (obtained != shownArms)
         {

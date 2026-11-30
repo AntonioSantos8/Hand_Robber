@@ -38,18 +38,22 @@ Implementações: `Door`, `CollectableInteractable`, `PuzzleInteractable` (exige
 
 ### Jogador (`Scripts/Player/Move`)
 `PlayerInput` (lê input, ordem -100) → `PlayerController` → `PlayerMotor` (CharacterController, corrida, head bob, FOV, passos) e `PlayerLook`.
+Chão (`PlayerMotor.CheckGround`): layer `Floor`, **tag `Ground`** (terrenos) ou o `Move` pra baixo encostando em algo. Não use `CharacterController.isGrounded`:
+o último `Move` é só horizontal e ele fica piscando no terreno (os passos disparavam e o monstro ouvia "pousos"). Chão novo de terreno: ponha a tag `Ground`.
 Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; prefira `GameDirector.SetState`.
 
 ### Diálogo
 `DialogueSO` (linhas, voz, auto-advance, UnityEvent por linha) tocado por `DialogueManager.StartDialogue(so, onComplete)`.
-`DialogueSO.Play()/PlayAfter()` pode ser chamado direto de UnityEvents. `NPCCameraFocus` faz o zoom no NPC.
+`DialogueSO.Play()/PlayAfter()` pode ser chamado direto de UnityEvents.
+UnityEvents dentro de um `DialogueSO` só conseguem apontar pra **prefabs**, não pra objetos da cena: o `BlinkText` repassa pro da cena
+e para sozinho na troca de fala (`BlinkText.StopActive`). `NPCCameraFocus` faz o zoom no NPC.
 
 ### Inventário
 `Inventory` (singleton) guarda `ItemSO`s; o save persiste por `ItemId` e restaura buscando com `Resources.FindObjectsOfTypeAll`. `ItemId` deve ser único.
 
 ### Save (`Scripts/SaveSystem`)
 - `SavePositionManager` (no mesmo objeto do `GameDirector`, ordem 1000): JSON em `persistentDataPath`, 4 slots (`SaveSlots`, slot 1 = `savegame.json`), miniatura .jpg,
-  escrita atômica (.tmp → replace com .bak), autosave a cada 60 s (não em diálogo/cutscene/pausa), salva ao sair. Atalhos de dev: U salvar, I carregar, O apagar.
+  escrita atômica (.tmp → replace com .bak), autosave a cada 60 s (não em diálogo/cutscene/pausa), salva ao sair. Atalhos U salvar, I carregar, O apagar: **só com `_devMode` ligado** (e nunca no `GameOver`).
 - `GameSaveData.version = 6`. **Ao adicionar estado novo: incremente a versão, aceite saves antigos (campo nulo) e valide só a partir da versão nova.**
 - `WorldSaveState` identifica componentes pelo caminho na hierarquia (+ índice de irmão). **Renomear/reordenar objetos quebra saves existentes.**
   Também salva quais GameObjects mudaram `activeSelf` desde o início da cena (ignora `ExcludeFromSave` e câmeras Cinemachine)
@@ -65,11 +69,19 @@ Travar: `PlayerMotor.LockMove/UnlockMove`, `PlayerLook.LockLook/UnlockLook`; pre
 - `CemetaryHunt`: monstro com NavMesh. Percepção: **visão** em cone (`viewAngle` 110°, `viewDistance` 24 m, linha de visada com `sightBlockers`,
   tempo pra notar entre `noticeTimeNear`/`noticeTimeFar`) e **audição** 360° pelo barulho do jogador (parado 0, andando `walkNoiseRadius`,
   correndo `runNoiseRadius`, aterrissagem `landNoiseRadius`; abafado atrás de muros/lápides). Suspeita 0..1 → estados Patrol → Investigate
-  (vai ao barulho e olha em volta) → Chase → Search (último lugar visto) → Patrol; jumpscare por Timeline → reset. Gizmos com o monstro selecionado. `CemetaryManager` + `HidingSpot`: esconder em covas.
+  (vai ao barulho e olha em volta) → Chase → Search (último lugar visto) → Patrol; jumpscare por Timeline → morte. Gizmos com o monstro selecionado. `CemetaryManager` + `HidingSpot`: esconder em covas.
+- **Morte** (jumpscare ou cova): no começo do susto/enterro, `CemetaryHunt.BeginDeath` → `ArmQuest.LoseCarriedArms` (tira os braços do inventário, devolve pro mapa
+  e sorteia de novo com `ArmSpawner.Scatter`; depois de cortar o próprio braço não perde nada) e `SavePositionManager.SaveAtDeath`
+  (salva na hora, já no portão). Até renascer, `IsPlayerDying` bloqueia os outros saves, então fechar o jogo não devolve os braços.
+  Depois, `KillPlayer` → `BloodGameOver.ShowDeath` ("YOU DIED", estado `GameOver`). Só depois do clique, com a tela coberta, o jogador renasce no portão e o monstro num ponto sorteado (`PickRespawnPosition`).
+  O NavMesh cobre também a floresta de fora dos muros: o sorteio parte de patrulhas/braços/covas e descarta o que cruza muro ou não alcança a patrulha.
+- Os 9 terrenos do cemitério na `Main` têm a tag `Ground`. A cena `Menu` tem uma **cópia** do cemitério: com as duas abertas, filtre por `gameObject.scene`.
+  As duas usam os **mesmos TerrainData**: esculpir ou pintar o terreno na `Main` também muda o fundo do menu.
+- Mexeu nos muros ou nos `SpawnPoints` dos braços? Confira se nenhum ponto ficou dentro de um muro (o braço fica impossível de pegar).
 - Escondido tempo demais (`CemetaryManager`): aos `strangeAfter` (15 s) começam sussurros, terra caindo e mãos (`GraveDreadFx`);
-  aos `deathAfter` (30 s) morre enterrado vivo e renasce no portão (`CemetaryHunt.ResetAfterPlayerDeath`). Fora da cova o tempo baixa 2× mais rápido.
+  aos `deathAfter` (30 s) morre enterrado vivo (`CemetaryHunt.KillPlayer`). Fora da cova o tempo baixa 2× mais rápido.
   `ScreenShake.SetSustained(dono, valor)` aceita vários donos (cova e corte do braço).
-- 18 covas em `Cemiterio/Covas` (`Cova` original + `Cova (1..17)`; as 9..17 são cópias da `Cova (1)` com o mesmo buraco): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
+- 18 covas (todas dentro dos muros) em `Cemiterio/Covas` (`Cova` original + `Cova (1..17)`; as 9..17 são cópias da `Cova (1)` com o mesmo buraco): buraco esculpido no heightmap do terreno (~2 m, camada Heather pintada),
   cruz `Lapide` e `HidingPoint`/`ExitPoint`. Mexeu no terreno? **Rebake do NavMeshSurface** (`Terrain`, `NavMesh-Terrain.asset`), senão o monstro anda por cima dos buracos.
 - Muros e portões (`MuroCemiterio`, `MuroCUrto`, `Gate`): cada peça tem **MeshCollider** e **NavMeshObstacle** (caixa, carve).
   Peça nova de muro precisa dos dois também. Além deles há 6 colisores invisíveis grandes em `Cemiterio/Collider`.
@@ -104,7 +116,8 @@ O projeto quase não tem arquivos de áudio: os sons são **sintetizados por có
 - `SoundLibrary` (enum `Sfx` + `Ambience`): gera e guarda os efeitos (UI, portas, itens, carne, serra, susto, coração, PC, corvo/coruja...) e os loops de ambiente.
   `ProceduralSounds` continua com passos/respiração/zumbido. Pré-gerados um por frame logo depois de abrir o jogo (`SoundLibrary.Warmup`).
 - `GameAudio.Play2D / PlayAt / PlayUI` toca sem AudioSource na cena (pool no `GameAudioHost`, sobrevive à troca de cena; `PlayUI` toca com o jogo pausado).
-- `AmbienceController` (se instala sozinho): loop por área (detectada pelo `ActiveSceneRoot`/alvo de transição mais perto) + sons soltos aleatórios; abaixa no pause e some no game over.
+- `AmbienceController` (se instala sozinho): loop por área (detectada pelo `ActiveSceneRoot`/alvo de transição mais perto) + sons soltos aleatórios; abaixa no pause, some no `GameOver` e **volta sozinho** ao renascer
+  (o loop para em volume 0; o `Fade` religa). Nas telas de morte/game over toca o `Sfx.Drone` em loop (`BloodGameOver.StartDrone`).
 - `DirectorAudioCue`: sons em tempos de uma Timeline (portão do cemitério, porta do corredor, jumpscare, acordar) — as Timelines não têm Audio Track.
 - Volume geral = `AudioListener.volume` (opção do menu). `SFXManager.PlaySFX(AudioSource)` continua para UnityEvents.
 

@@ -8,6 +8,7 @@ TagManager:
   - Corridor
   - Meeting
   - Quarto
+  - Ground
   layers:
   - Default
   - TransparentFX

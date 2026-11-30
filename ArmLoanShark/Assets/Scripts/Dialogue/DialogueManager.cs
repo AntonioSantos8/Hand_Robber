@@ -205,6 +205,7 @@ public class DialogueManager : MonoBehaviour
 
     private void CancelPendingLine()
     {
+        BlinkText.StopActive(); // o texto piscando vale só pra fala que pediu
         _autoAdvanceTween?.Kill();
         _autoAdvanceTween = null;
         if (_typingCoroutine != null) { StopCoroutine(_typingCoroutine); _typingCoroutine = null; }

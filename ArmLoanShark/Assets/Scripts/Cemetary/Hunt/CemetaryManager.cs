@@ -15,7 +15,7 @@ public class CemetaryManager : MonoBehaviour
     [SerializeField] private float deathAfter = 30f;
     [Tooltip("Fora da cova, o tempo acumulado baixa esta vez mais rápido do que sobe (sair e entrar de novo não zera na hora).")]
     [SerializeField] private float recoverySpeed = 2f;
-    [Tooltip("Duração da morte (terra cobrindo a tela) antes de renascer no portão.")]
+    [Tooltip("Duração da morte (terra cobrindo a tela) antes da tela de morte.")]
     [SerializeField] private float burialSeconds = 2.2f;
 
     private HidingSpot currentSpot;
@@ -175,11 +175,15 @@ public class CemetaryManager : MonoBehaviour
         }
     }
 
-    // Morte: a terra cobre tudo, grito abafado, preto. Renasce no portão do cemitério (como no jumpscare).
+    // Morte: a terra cobre tudo, grito abafado, preto e a tela de morte. Só depois do clique ele renasce
+    // no portão do cemitério (igual ao jumpscare).
     private IEnumerator BuriedAlive()
     {
         dying = true;
         GameDirector.Instance?.SetState(GameState.Cutscene);
+        var hunt = GetComponentInChildren<CemetaryHunt>(true);
+        if (hidingPrompt != null) hidingPrompt.SetActive(false); // antes do save da morte, pra não ser salvo ligado
+        if (hunt != null && hunt.isActiveAndEnabled) hunt.BeginDeath();
         ScreenShake.SetSustained(this, 0f);
         ScreenShake.Add(0.8f);
         GameAudio.Play2D(Sfx.MuffledScream, 1f, 0.02f);
@@ -194,28 +198,33 @@ public class CemetaryManager : MonoBehaviour
         if (dreadBreath != null) dreadBreath.Stop();
         yield return new WaitForSeconds(0.8f); // escuro e silêncio
 
-        // Solta da cova e manda pro começo do cemitério (o monstro também volta pro lugar dele).
-        var spotExit = exitPosition;
+        bool respawned = false;
+        if (hunt != null && hunt.isActiveAndEnabled)
+            hunt.KillPlayer(() => { LeaveGraveDead(); respawned = true; });
+        else
+            BloodGameOver.ShowDeath(null, "", () =>
+            {
+                LeaveGraveDead();
+                if (player != null) player.position = exitPosition;
+                respawned = true;
+            });
+
+        yield return new WaitUntil(() => respawned);
+        dread = 0f;
+        dying = false;
+    }
+
+    // Chamado com a tela de morte ainda cobrindo tudo: solta o jogador da cova e limpa os efeitos dela.
+    // Quem devolve o controle é a tela de morte.
+    private void LeaveGraveDead()
+    {
+        if (this == null) return;
         currentSpot = null;
         lastToggleFrame = Time.frameCount;
         if (hidingPrompt != null) hidingPrompt.SetActive(false);
         if (playerCollider != null) playerCollider.enabled = true;
-
-        var hunt = GetComponentInChildren<CemetaryHunt>(true);
-        if (hunt != null) hunt.ResetAfterPlayerDeath();
-        else if (player != null) player.position = spotExit;
-
-        dread = 0f;
-        yield return new WaitForSeconds(0.3f);
-
-        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.Cutscene)
-            GameDirector.Instance.SetState(GameState.Exploring);
-        else if (playerMotor != null && GameDirector.Instance == null)
-            playerMotor.UnlockMove();
-
-        if (dreadFx != null) dreadFx.FadeOutAndDestroy(1.4f);
+        if (dreadFx != null) Destroy(dreadFx.gameObject);
         dreadFx = null;
-        dying = false;
     }
 
     private void StopDreadEffects()

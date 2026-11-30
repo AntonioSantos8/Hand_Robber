@@ -41,6 +41,11 @@ public class PlayerMotor : MonoBehaviour
     private CharacterController _controller;
     private Vector3 _velocity;
 
+    // Chão
+    private const string GroundTag = "Ground";
+    private readonly Collider[] _groundHits = new Collider[16];
+    private bool _touchedGround; // o último movimento pra baixo encostou em alguma coisa
+
     // Footsteps
     private float _stepTimer = 0f;
     private AudioSource _feetSource;
@@ -74,7 +79,6 @@ public class PlayerMotor : MonoBehaviour
         IsMoving = false;
         IsRunning = false;
         _inputX = 0f;
-        _stepTimer = 0f;
         HandleBackward(Vector2.zero);
     }
 
@@ -140,11 +144,22 @@ public class PlayerMotor : MonoBehaviour
 
     private void CheckGround()
     {
-        // O groundMask só tem a layer Floor (pisos de dentro); o terreno do cemitério e outros chãos estão
-        // na Default. O isGrounded do CharacterController cobre esses, senão os passos nunca tocavam lá.
-        IsGrounded = _controller.isGrounded || Physics.CheckSphere(groundCheck.position, groundDistance, settings.groundMask);
+        // Pisos de dentro: layer Floor (groundMask). Terreno do cemitério: tag Ground. Outros chãos: se o
+        // movimento pra baixo encostou em algo. Não use o _controller.isGrounded: ele vale pro último Move,
+        // que é só pro lado, e no terreno ficava trocando chão/ar várias vezes por segundo (passos disparando).
+        IsGrounded = _touchedGround
+                     || Physics.CheckSphere(groundCheck.position, groundDistance, settings.groundMask)
+                     || IsOnTaggedGround();
         if (IsGrounded && _velocity.y < 0f)
             _velocity.y = -2f;
+    }
+
+    private bool IsOnTaggedGround()
+    {
+        int count = Physics.OverlapSphereNonAlloc(groundCheck.position, groundDistance, _groundHits, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (_groundHits[i].CompareTag(GroundTag)) return true;
+        return false;
     }
 
     private void ApplyGravity(bool jump)
@@ -153,7 +168,7 @@ public class PlayerMotor : MonoBehaviour
             _velocity.y = Mathf.Sqrt(settings.jumpForce * -2f * settings.gravity);
 
         _velocity.y += settings.gravity * Time.deltaTime;
-        _controller.Move(_velocity * Time.deltaTime);
+        _touchedGround = (_controller.Move(_velocity * Time.deltaTime) & CollisionFlags.Below) != 0;
     }
 
     private void ApplyMovement(Vector2 input, bool run)
@@ -271,15 +286,13 @@ public class PlayerMotor : MonoBehaviour
 
     private void HandleFootsteps()
     {
-        if (!CanMove || Time.timeScale == 0f || !IsMoving || !IsGrounded)
-        {
-            _stepTimer = 0f;
-            return;
-        }
+        // O tempo até o próximo passo corre sempre e nunca é zerado: parar ou sair do chão por um instante
+        // não pode adiantar o passo.
+        _stepTimer = Mathf.Max(0f, _stepTimer - Time.deltaTime);
+        if (!CanMove || Time.timeScale == 0f || !IsMoving || !IsGrounded) return;
 
         float stepRate = IsRunning ? settings.runStepRate : settings.walkStepRate;
         stepRate = Mathf.Lerp(stepRate, woundedLimpRate, _woundBlend);
-        _stepTimer -= Time.deltaTime;
 
         if (_stepTimer <= 0f)
         {

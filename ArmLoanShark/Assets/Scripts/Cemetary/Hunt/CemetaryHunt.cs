@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 using PixeLadder.EasyTransition;
 using UnityEngine;
@@ -136,14 +137,24 @@ public class CemetaryHunt : MonoBehaviour
     private bool lockedPlayer;
     private float nextJumpscareTime;
     private Vector3 startPosition;
-    private Quaternion startRotation;
+
+    [Header("Renascer (depois da tela de morte)")]
+    [Tooltip("O monstro renasce até essa distância de um ponto de dentro do cemitério (patrulha, braço ou cova), sem atravessar muro.")]
+    [SerializeField] private float respawnSpread = 8f;
+    [Tooltip("Distância mínima entre o monstro e o lugar onde o jogador renasce.")]
+    [SerializeField] private float minRespawnDistance = 40f;
+    private const int RespawnAttempts = 40;
+    private bool deathScreenOpen;
+    private int lostArms;
+
+    /// <summary>Do começo da morte (susto ou enterro) até renascer. Enquanto isso o jogo não salva por cima do save da morte.</summary>
+    public bool IsPlayerDying { get; private set; }
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         animator = FindBodyAnimator();
         startPosition = transform.position;
-        startRotation = transform.rotation;
 
         // Quem move o monstro é o NavMeshAgent. Um Rigidbody com física ligada cai com a
         // gravidade e fica brigando com o agente pela posição.
@@ -201,6 +212,8 @@ public class CemetaryHunt : MonoBehaviour
 
         float pitch = state == BullyStates.Run ? 1.2f : state == BullyStates.Idle ? 0.9f : 1f;
         float volume = breathVolume * (state == BullyStates.Run ? 1f : state == BullyStates.Idle ? 0.7f : 0.85f);
+        // A tela de morte tem o próprio som; sozinha por trás dela, a respiração ficava solta.
+        if (GameDirector.Instance != null && GameDirector.Instance.CurrentState == GameState.GameOver) volume = 0f;
         breathSource.pitch = Mathf.MoveTowards(breathSource.pitch, pitch, Time.deltaTime * 0.5f);
         breathSource.volume = Mathf.MoveTowards(breathSource.volume, volume, Time.deltaTime * 0.5f);
     }
@@ -253,6 +266,7 @@ public class CemetaryHunt : MonoBehaviour
         jumpscarePlaying = false;
         UnlockPlayer();
         UnnactiveCamera();
+        IsPlayerDying = false;
 
         // O agente perde o caminho e as corrotinas morrem quando o cemitério é desativado.
         // Volta pro Idle sem espera pra retomar a patrulha quando for reativado.
@@ -268,14 +282,14 @@ public class CemetaryHunt : MonoBehaviour
     private void OnJumpscareStopped(PlayableDirector director)
     {
         if (director != jumpscare || !jumpscarePlaying) return;
-        jumpscarePlaying = false;
-        UnnactiveCamera();
         if (!gameObject.activeInHierarchy)
         {
+            jumpscarePlaying = false;
+            UnnactiveCamera();
             UnlockPlayer();
             return;
         }
-        ResetHunt();
+        KillPlayer();
     }
 
     private void Start()
@@ -316,6 +330,7 @@ public class CemetaryHunt : MonoBehaviour
 
     private void StartJumpscare()
     {
+        BeginDeath();
         GameAudio.Play2D(Sfx.Jumpscare, 1f, 0f);
         jumpscarePlaying = true;
         Halt();
@@ -325,33 +340,143 @@ public class CemetaryHunt : MonoBehaviour
         jumpscare.Play();
     }
 
-    /// <summary>O jogador morreu de outro jeito (ex.: enterrado na cova): mesmo reset do jumpscare.</summary>
-    public void ResetAfterPlayerDeath()
+    /// <summary>
+    /// A morte começou (susto ou enterro) e não tem mais volta: perde os braços e salva na hora, no portão.
+    /// Assim fechar o jogo antes de renascer não devolve os braços.
+    /// </summary>
+    public void BeginDeath()
     {
-        jumpscarePlaying = false;
-        UnnactiveCamera();
-        wasHiding = false;
-        sawPlayerHide = false;
-        ResetHunt();
+        if (IsPlayerDying) return;
+
+        var quest = FindAnyObjectByType<ArmQuest>();
+        lostArms = quest != null ? quest.LoseCarriedArms() : 0;
+        FindAnyObjectByType<SavePositionManager>()?.SaveAtDeath(FindRespawnPoint());
+        IsPlayerDying = true;
     }
 
-    // Depois do susto: jogador volta pro spawn do cemitério e o monstro pro lugar onde começou.
-    private void ResetHunt()
+    private Transform FindRespawnPoint()
     {
-        Transform spawn = resetSceneEvent != null ? SceneTransitionTarget.FindById(resetSceneEvent.destinationId) : null;
+        return resetSceneEvent != null ? SceneTransitionTarget.FindById(resetSceneEvent.destinationId) : null;
+    }
+
+    /// <summary>
+    /// O jogador morreu no cemitério (jumpscare ou enterrado na cova): perde os braços e vê a tela de morte.
+    /// Só depois que ele clica o jogador renasce no portão e o monstro vai pra um lugar sorteado.
+    /// </summary>
+    /// <param name="beforeRespawn">Chamado com a tela ainda coberta, logo antes de renascer.</param>
+    public void KillPlayer(System.Action beforeRespawn = null)
+    {
+        if (deathScreenOpen) return;
+        deathScreenOpen = true;
+        BeginDeath();
+
+        var quest = FindAnyObjectByType<ArmQuest>();
+        string message = lostArms <= 0 ? ""
+            : lostArms == 1 ? "You lost the arm you were carrying"
+            : $"You lost the {lostArms} arms you were carrying";
+
+        // A tela cobre tudo antes de a câmera do susto desligar, senão a visão normal piscava por um frame.
+        BloodGameOver.ShowDeath(quest != null ? quest.BloodSplatters : null, message, () =>
+        {
+            deathScreenOpen = false;
+            IsPlayerDying = false;
+            beforeRespawn?.Invoke();
+            if (this != null && isActiveAndEnabled) Respawn();
+        });
+
+        jumpscarePlaying = false;
+        lockedPlayer = false; // quem devolve o controle agora é a tela de morte
+        wasHiding = false;
+        sawPlayerHide = false;
+        UnnactiveCamera();
+        Halt();
+    }
+
+    // Jogador volta pro spawn do cemitério e o monstro pra um lugar sorteado lá dentro.
+    private void Respawn()
+    {
+        Transform spawn = FindRespawnPoint();
         if (spawn != null && SceneTransitioner.Instance != null)
             SceneTransitioner.Instance.TeleportPlayer(spawn);
         else
             Debug.LogWarning("[CemetaryHunt] Spawn de reset não encontrado; o jogador não foi reposicionado.");
 
-        if (agent.isOnNavMesh) agent.Warp(startPosition);
-        transform.rotation = startRotation;
+        Vector3 avoid = spawn != null ? spawn.position : playerT != null ? playerT.position : startPosition;
+        agent.Warp(PickRespawnPosition(avoid));
+        transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         chaseTimer = 0f;
         ResetMind();
         nextJumpscareTime = Time.time + jumpscareCooldown;
 
-        UnlockPlayer();
+        if (patrolPoints.Length > 0) currentPointIndex = Random.Range(0, patrolPoints.Length);
         VoltarPatrol();
+    }
+
+    // O NavMesh cobre também a floresta de fora dos muros, então sortear qualquer ponto dele não serve.
+    // Sorteia um ponto que já fica dentro do cemitério e anda em linha reta pelo NavMesh a partir dele:
+    // se bater num muro (ou lápide, cova...), tenta outro.
+    private Vector3 PickRespawnPosition(Vector3 avoid)
+    {
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        List<Vector3> anchors = RespawnAnchors();
+        if (anchors.Count == 0) return startPosition;
+
+        // Segunda trava: nunca fora do retângulo formado pelos pontos (ex.: passando pelo portão aberto).
+        var area = new Bounds(anchors[0], Vector3.zero);
+        foreach (Vector3 anchor in anchors) area.Encapsulate(anchor);
+
+        var path = new NavMeshPath();
+        for (int i = 0; i < RespawnAttempts; i++)
+        {
+            Vector3 anchor = anchors[Random.Range(0, anchors.Count)];
+            if (!NavMesh.SamplePosition(anchor, out NavMeshHit from, 3f, filter)) continue;
+
+            Vector2 offset = Random.insideUnitCircle * respawnSpread;
+            Vector3 target = from.position + new Vector3(offset.x, 0f, offset.y);
+            if (target.x < area.min.x || target.x > area.max.x || target.z < area.min.z || target.z > area.max.z) continue;
+            if (NavMesh.Raycast(from.position, target, out _, filter)) continue;
+            if (!NavMesh.SamplePosition(target, out NavMeshHit spot, 1.5f, filter)) continue;
+
+            Vector3 toPlayer = spot.position - avoid;
+            toPlayer.y = 0f;
+            if (toPlayer.magnitude < minRespawnDistance) continue;
+            if (!CanReachPatrol(spot.position, filter, path)) continue;
+            return spot.position;
+        }
+        return startPosition;
+    }
+
+    private List<Vector3> RespawnAnchors()
+    {
+        var anchors = new List<Vector3>();
+        foreach (Transform point in patrolPoints)
+            if (point != null) anchors.Add(point.position);
+
+        Transform area = cemetaryManager != null ? cemetaryManager.transform : transform.parent;
+        if (area == null) return anchors;
+
+        foreach (var spawner in area.GetComponentsInChildren<ArmSpawner>(true))
+        {
+            if (spawner.SpawnPoints == null) continue;
+            foreach (Transform point in spawner.SpawnPoints)
+                if (point != null) anchors.Add(point.position);
+        }
+        foreach (var hidingSpot in area.GetComponentsInChildren<HidingSpot>(true))
+            if (hidingSpot.ExitPoint != null) anchors.Add(hidingSpot.ExitPoint.position);
+        return anchors;
+    }
+
+    // Não deixa ele nascer num pedaço isolado, de onde não conseguiria patrulhar.
+    private bool CanReachPatrol(Vector3 position, NavMeshQueryFilter filter, NavMeshPath path)
+    {
+        foreach (Transform point in patrolPoints)
+        {
+            if (point == null || !NavMesh.SamplePosition(point.position, out NavMeshHit hit, 4f, filter)) continue;
+            if (NavMesh.CalculatePath(position, hit.position, filter, path) && path.status == NavMeshPathStatus.PathComplete)
+                return true;
+        }
+        return false;
     }
 
     private void LockPlayer()
@@ -884,8 +1009,12 @@ public class CemetaryHunt : MonoBehaviour
     {
         while (state == BullyStates.Walk || state == BullyStates.Run)
         {
-            if (stepSound != null && stepSound.clip != null) stepSound.Play();
-            else PlayStep();
+            // Só se estiver andando de verdade: travado num muro, ou trocando parado/andando toda hora, não toca.
+            if (agent.velocity.sqrMagnitude > 0.1f)
+            {
+                if (stepSound != null && stepSound.clip != null) stepSound.Play();
+                else PlayStep();
+            }
             yield return new WaitForSeconds(interval);
         }
     }
